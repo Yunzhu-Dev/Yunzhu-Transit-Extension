@@ -24,6 +24,11 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
     protected String arrivalLanternTriggerMode;
     protected String serviceMode;
     protected String liftNumber;
+    protected String pafcDotMatrix = "";
+    protected String mitsubishiDotMatrix = "";
+    protected String otisSeries3Segments = "";
+    protected String additionalDotMatrices = "";
+    protected String scopedDotFonts = "";
 
     private static final String KEY_LIFT_ID = "lift_id";
     private static final String KEY_SPEED = "speed";
@@ -183,6 +188,11 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
                 KEY_ARRIVAL_LANTERN_TRIGGER_MODE, DEFAULT_ARRIVAL_LANTERN_TRIGGER_MODE);
         serviceMode = readerBase.getString(KEY_SERVICE_MODE, DEFAULT_SERVICE_MODE);
         liftNumber = readerBase.getString(KEY_LIFT_NUMBER, DEFAULT_LIFT_NUMBER);
+        pafcDotMatrix = top.xfunny.mod.lift.LiftDotFont.normalize(readerBase.getString("pafc_dot_matrix", ""));
+        mitsubishiDotMatrix = top.xfunny.mod.lift.LiftDotFont.normalize(readerBase.getString("mitsubishi_c730n_dot_matrix", ""), 11);
+        otisSeries3Segments = top.xfunny.mod.lift.OtisSegmentConfig.normalize(readerBase.getString("otis_series_3_segments", ""));
+        additionalDotMatrices = top.xfunny.mod.lift.AdditionalDotMatrices.encode(top.xfunny.mod.lift.AdditionalDotMatrices.decode(readerBase.getString("additional_dot_matrices", "")));
+        scopedDotFonts = top.xfunny.mod.lift.ScopedDotFonts.encode(top.xfunny.mod.lift.ScopedDotFonts.decode(readerBase.getString("scoped_dot_fonts", "")));
     }
 
     @Override
@@ -205,6 +215,11 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
         writerBase.writeString(KEY_ARRIVAL_LANTERN_TRIGGER_MODE, arrivalLanternTriggerMode);
         writerBase.writeString(KEY_SERVICE_MODE, serviceMode);
         writerBase.writeString(KEY_LIFT_NUMBER, liftNumber);
+        writerBase.writeString("pafc_dot_matrix", pafcDotMatrix);
+        writerBase.writeString("mitsubishi_c730n_dot_matrix", mitsubishiDotMatrix);
+        writerBase.writeString("otis_series_3_segments", otisSeries3Segments);
+        writerBase.writeString("additional_dot_matrices", additionalDotMatrices);
+        writerBase.writeString("scoped_dot_fonts", scopedDotFonts);
     }
 
     @Override

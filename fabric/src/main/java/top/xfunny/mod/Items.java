@@ -11,6 +11,7 @@ public class Items {
     public static final ItemRegistryObject YTE_GROUP_LIFT_BUTTONS_LINK_CONNECTOR;
     public static final ItemRegistryObject YTE_GROUP_LIFT_BUTTONS_LINK_REMOVER;
     public static final ItemRegistryObject FLOOR_AUTO_SETTER;
+    public static final ItemRegistryObject LIFT_CALL_BUTTON_CUSTOMIZER;
     //    public static final ItemRegistryObject ID_CARD;
     public static final ItemRegistryObject AUTH_QRCODE;
 
@@ -28,6 +29,7 @@ public class Items {
         YTE_GROUP_LIFT_BUTTONS_LINK_CONNECTOR = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "yte_group_lift_buttons_link_connector"), itemSettings -> new Item(new YteGroupLiftButtonsLinker(true, itemSettings)), CreativeModeTabs.YTE_TOOLS);
         YTE_GROUP_LIFT_BUTTONS_LINK_REMOVER = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "yte_group_lift_buttons_link_remover"), itemSettings -> new Item(new YteGroupLiftButtonsLinker(false, itemSettings)), CreativeModeTabs.YTE_TOOLS);
         FLOOR_AUTO_SETTER = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "floor_auto_setter"), itemSettings -> new Item(new FloorAutoSetter(itemSettings)), CreativeModeTabs.YTE_TOOLS);
+        LIFT_CALL_BUTTON_CUSTOMIZER = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "lift_call_button_customizer"), settings -> new Item(new LiftCallButtonCustomizer(settings)), CreativeModeTabs.YTE_TOOLS);
 //        ID_CARD = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "id_card"), itemSettings -> new Item(new FloorAutoSetter(itemSettings)));
         AUTH_QRCODE = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "auth_qrcode"), itemSettings -> new Item(new AuthQRCode(itemSettings)));
 

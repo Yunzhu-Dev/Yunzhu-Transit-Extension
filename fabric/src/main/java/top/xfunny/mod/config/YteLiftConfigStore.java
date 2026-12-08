@@ -15,6 +15,95 @@ import java.util.concurrent.ConcurrentHashMap;
  * 由 YteSimulator (服务端) 和 YteData (客户端) 各自填充
  */
 public final class YteLiftConfigStore {
+    private static final Map<Long, String> scopedFontData = new ConcurrentHashMap<>();
+    private static final Map<Long, Map<String, Map<String, String>>> scopedFonts = new ConcurrentHashMap<>();
+
+    public static String getScopedDotFonts(long liftId) { return scopedFontData.getOrDefault(liftId, ""); }
+
+    public static Map<String, String> getDotMatrixGlyphs(long liftId, top.xfunny.mod.lift.LiftDotMatrixProfile profile, String model) {
+        String scope = top.xfunny.mod.lift.ScopedDotFonts.key(profile, model);
+        Map<String, Map<String, String>> scopes = scopedFonts.getOrDefault(liftId, java.util.Collections.emptyMap());
+        if (scopes.containsKey(scope)) return scopes.get(scope);
+        // Preserve the original PAFC/C730N edits without broadcasting them to other models.
+        if (!model.equals(top.xfunny.mod.lift.ScopedDotFonts.legacyOwner(profile))) return java.util.Collections.emptyMap();
+        if (profile == top.xfunny.mod.lift.LiftDotMatrixProfile.PAFC) return pafcFonts.getOrDefault(liftId, java.util.Collections.emptyMap());
+        if (profile == top.xfunny.mod.lift.LiftDotMatrixProfile.MITSUBISHI_C730N) return mitsubishiFonts.getOrDefault(liftId, java.util.Collections.emptyMap());
+        MatrixData data = matrix(liftId, profile);
+        return data == null ? java.util.Collections.emptyMap() : data.glyphs;
+    }
+
+    public static String getDotMatrixPattern(long liftId, long position, String label, top.xfunny.mod.lift.LiftDotMatrixProfile profile, String model) {
+        String drawing;
+        if (additional(profile)) { MatrixData data = matrix(liftId, profile); drawing = data == null ? null : data.drawings.get(position); }
+        else drawing = (profile == top.xfunny.mod.lift.LiftDotMatrixProfile.PAFC ? pafcDrawings : mitsubishiDrawings)
+                .getOrDefault(liftId, java.util.Collections.emptyMap()).get(position);
+        return drawing == null ? top.xfunny.mod.lift.LiftDotMatrix.pattern(label, getDotMatrixGlyphs(liftId, profile, model), profile, model) : drawing;
+    }
+
+    private static final Map<Long, Map<top.xfunny.mod.lift.LiftDotMatrixProfile, MatrixData>> additionalMatrices = new ConcurrentHashMap<>();
+    private static final class MatrixData {
+        private final String serialized;
+        private final Map<Long, String> drawings;
+        private final Map<String, String> glyphs;
+        private MatrixData(String data, top.xfunny.mod.lift.LiftDotMatrixProfile profile) {
+            serialized = data;
+            drawings = top.xfunny.mod.lift.LiftDotMatrix.decode(data, profile.columns, profile.rows);
+            glyphs = top.xfunny.mod.lift.LiftDotFont.decode(data, profile.rows);
+        }
+    }
+    private static boolean additional(top.xfunny.mod.lift.LiftDotMatrixProfile profile) {
+        return profile != top.xfunny.mod.lift.LiftDotMatrixProfile.PAFC
+                && profile != top.xfunny.mod.lift.LiftDotMatrixProfile.MITSUBISHI_C730N;
+    }
+    private static MatrixData matrix(long liftId, top.xfunny.mod.lift.LiftDotMatrixProfile profile) {
+        return additionalMatrices.getOrDefault(liftId, java.util.Collections.emptyMap()).get(profile);
+    }
+
+    private static final Map<Long, top.xfunny.mod.lift.OtisSegmentConfig> otisSegments = new ConcurrentHashMap<>();
+    public static top.xfunny.mod.lift.OtisSegmentConfig getOtisSegmentConfig(long liftId) {
+        return otisSegments.getOrDefault(liftId, top.xfunny.mod.lift.OtisSegmentConfig.EMPTY);
+    }
+    private static final Map<Long, Map<String, String>> mitsubishiFonts = new ConcurrentHashMap<>();
+    private static final Map<Long, Map<Long, String>> mitsubishiDrawings = new ConcurrentHashMap<>();
+
+    public static String getDotMatrix(long liftId, top.xfunny.mod.lift.LiftDotMatrixProfile profile) {
+        if (additional(profile)) { MatrixData data = matrix(liftId, profile); return data == null ? "" : data.serialized; }
+        if (profile == top.xfunny.mod.lift.LiftDotMatrixProfile.PAFC) return getPafcDotMatrix(liftId);
+        return top.xfunny.mod.lift.LiftDotMatrix.encode(mitsubishiDrawings.getOrDefault(liftId, java.util.Collections.emptyMap()), profile.columns)
+                + top.xfunny.mod.lift.LiftDotFont.encode(mitsubishiFonts.getOrDefault(liftId, java.util.Collections.emptyMap()));
+    }
+    public static String getDotMatrixPattern(long liftId, long floorPosition, String label, top.xfunny.mod.lift.LiftDotMatrixProfile profile) {
+        if (additional(profile)) {
+            MatrixData data = matrix(liftId, profile);
+            String bits = data == null ? null : data.drawings.get(floorPosition);
+            return bits == null ? top.xfunny.mod.lift.LiftDotMatrix.pattern(label,
+                    data == null ? java.util.Collections.emptyMap() : data.glyphs, profile) : bits;
+        }
+        if (profile == top.xfunny.mod.lift.LiftDotMatrixProfile.PAFC) return getPafcPattern(liftId, floorPosition, label);
+        String bits = mitsubishiDrawings.getOrDefault(liftId, java.util.Collections.emptyMap()).get(floorPosition);
+        return bits == null ? top.xfunny.mod.lift.LiftDotMatrix.pattern(label,
+                mitsubishiFonts.getOrDefault(liftId, java.util.Collections.emptyMap()), profile) : bits;
+    }
+
+    public static boolean hasDotMatrixDrawing(long liftId, long floorPosition, top.xfunny.mod.lift.LiftDotMatrixProfile profile) {
+        if (additional(profile)) { MatrixData data = matrix(liftId, profile); return data != null && data.drawings.containsKey(floorPosition); }
+        return (profile == top.xfunny.mod.lift.LiftDotMatrixProfile.PAFC ? pafcDrawings : mitsubishiDrawings)
+                .getOrDefault(liftId, java.util.Collections.emptyMap()).containsKey(floorPosition);
+    }
+
+    private static final Map<Long, Map<String, String>> pafcFonts = new ConcurrentHashMap<>();
+    private static final Map<Long, Map<Long, String>> pafcDrawings = new ConcurrentHashMap<>();
+    public static String getPafcPattern(long liftId, long floorPosition, String label) {
+        Map<Long, String> drawings = pafcDrawings.get(liftId);
+        String bits = drawings == null ? null : drawings.get(floorPosition);
+        return bits == null ? top.xfunny.mod.lift.LiftDotMatrix.pattern(label, pafcFonts.getOrDefault(liftId, java.util.Collections.emptyMap())) : bits;
+    }
+    public static String getPafcDotMatrix(long liftId) {
+        Map<Long, String> drawings = pafcDrawings.get(liftId);
+        return (drawings == null ? "" : top.xfunny.mod.lift.LiftDotMatrix.encode(drawings))
+                + top.xfunny.mod.lift.LiftDotFont.encode(pafcFonts.getOrDefault(liftId, java.util.Collections.emptyMap()));
+    }
+
 
     private static final Map<Long, Double> speedMap = new ConcurrentHashMap<>();
     private static final Map<Long, Double> accelerationMap = new ConcurrentHashMap<>();
@@ -43,6 +132,25 @@ public final class YteLiftConfigStore {
 
     public static void put(YteLiftConfig config) {
         final long liftId = config.getId();
+        scopedFontData.put(liftId, config.getScopedDotFonts());
+        Map<String, Map<String, String>> fonts = new java.util.LinkedHashMap<>();
+        top.xfunny.mod.lift.ScopedDotFonts.decode(config.getScopedDotFonts()).forEach((key, data) -> {
+            top.xfunny.mod.lift.LiftDotMatrixProfile profile = top.xfunny.mod.lift.LiftDotMatrixProfile.valueOf(key.substring(0, key.indexOf('/')));
+            fonts.put(key, java.util.Collections.unmodifiableMap(top.xfunny.mod.lift.LiftDotFont.decode(data, profile.rows)));
+        });
+        scopedFonts.put(liftId, fonts);
+        Map<top.xfunny.mod.lift.LiftDotMatrixProfile, MatrixData> formats = new java.util.EnumMap<>(top.xfunny.mod.lift.LiftDotMatrixProfile.class);
+        for (top.xfunny.mod.lift.LiftDotMatrixProfile profile : top.xfunny.mod.lift.LiftDotMatrixProfile.values()) {
+            if (additional(profile)) formats.put(profile, new MatrixData(config.getDotMatrix(profile), profile));
+        }
+        additionalMatrices.put(liftId, formats);
+        otisSegments.put(liftId, new top.xfunny.mod.lift.OtisSegmentConfig(config.getOtisSeries3Segments()));
+        String mitsubishiData = config.getDotMatrix(top.xfunny.mod.lift.LiftDotMatrixProfile.MITSUBISHI_C730N);
+        mitsubishiDrawings.put(liftId, top.xfunny.mod.lift.LiftDotMatrix.decode(mitsubishiData, top.xfunny.mod.lift.LiftDotMatrixProfile.MITSUBISHI_C730N.columns));
+        mitsubishiFonts.put(liftId, top.xfunny.mod.lift.LiftDotFont.decode(mitsubishiData));
+        pafcDrawings.put(liftId, top.xfunny.mod.lift.LiftDotMatrix.decode(config.getPafcDotMatrix()));
+        pafcFonts.put(liftId, top.xfunny.mod.lift.LiftDotFont.decode(config.getPafcDotMatrix()));
+
         put(liftId, config.getUpSpeed(), config.getDownSpeed(), config.getUpAcceleration(),
                 config.getDownAcceleration(), config.getAdoDistance(), config.getLevellingDistance(),
                 config.getLevellingSpeed(), config.getMotionProfile(), config.isDoorHoldEnabled(),
@@ -186,6 +294,14 @@ public final class YteLiftConfigStore {
     }
 
     public static void remove(long liftId) {
+        scopedFontData.remove(liftId);
+        scopedFonts.remove(liftId);
+        additionalMatrices.remove(liftId);
+        pafcDrawings.remove(liftId);
+        pafcFonts.remove(liftId);
+        otisSegments.remove(liftId);
+        mitsubishiFonts.remove(liftId);
+        mitsubishiDrawings.remove(liftId);
         speedMap.remove(liftId);
         accelerationMap.remove(liftId);
         downSpeedMap.remove(liftId);
@@ -205,6 +321,14 @@ public final class YteLiftConfigStore {
     }
 
     public static void clear() {
+        scopedFontData.clear();
+        scopedFonts.clear();
+        additionalMatrices.clear();
+        pafcDrawings.clear();
+        pafcFonts.clear();
+        otisSegments.clear();
+        mitsubishiFonts.clear();
+        mitsubishiDrawings.clear();
         speedMap.clear();
         accelerationMap.clear();
         downSpeedMap.clear();

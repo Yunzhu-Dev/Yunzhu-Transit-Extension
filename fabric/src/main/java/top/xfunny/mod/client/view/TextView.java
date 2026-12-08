@@ -93,7 +93,7 @@ public class TextView implements RenderView {
 
     protected void calculateSize() {
         this.gameTick = org.mtr.mod.InitClient.getGameTick();
-        this.texture = TextureList.instance.renderFont(textureId, blockPos.asLong(), text, color, font, fontSize, letterSpacing);
+        this.texture = createTexture();
         int rawTextWidth = texture.width;
         int rawTextHeight = texture.height;
         float scale = (float) rawTextHeight / height;
@@ -128,6 +128,10 @@ public class TextView implements RenderView {
     @Override
     public void setStoredMatrixTransformations(StoredMatrixTransformations storedMatrixTransformations) {
         this.storedMatrixTransformations = storedMatrixTransformations;
+    }
+
+    protected DynamicResource createTexture() {
+        return TextureList.instance.renderFont(textureId, blockPos.asLong(), text, color, font, fontSize, letterSpacing);
     }
 
     @Override

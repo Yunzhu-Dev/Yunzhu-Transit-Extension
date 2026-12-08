@@ -81,7 +81,8 @@ public class RenderHitachiGHI675Screen<T extends LiftPanelBase.BlockEntityBase> 
             final int count = 1;
 
             for (int i = 0; i < count; i++) {
-                final LiftFloorDisplayView liftFloorDisplayView = new LiftFloorDisplayView();
+                final top.xfunny.mod.client.view.LiftDotMatrixView liftFloorDisplayView = new top.xfunny.mod.client.view.LiftDotMatrixView(
+                        top.xfunny.mod.lift.LiftDotMatrixProfile.PAFC, true);
                 liftFloorDisplayView.setBasicsAttributes(world,
                         blockPos,
                         sortedPositionsAndLifts.get(i).right(),
@@ -91,10 +92,13 @@ public class RenderHitachiGHI675Screen<T extends LiftPanelBase.BlockEntityBase> 
                 liftFloorDisplayView.setTextureId(String.format("hitachi_ghi675_screen_display_%d", i));
                 liftFloorDisplayView.setWidth(2.21F / 16);
                 liftFloorDisplayView.setHeight(2.8F / 16);
+                // This parent is horizontal: use its top-margin positioning, not vertical-stack gravity.
+                liftFloorDisplayView.setGravity(null);
                 liftFloorDisplayView.setTextAlign(TextView.HorizontalTextAlign.CENTER);
                 liftFloorDisplayView.setLetterSpacing(0);
                 liftFloorDisplayView.setDisplayLength(2, 0);
-                liftFloorDisplayView.setMargin(2.4F / 16, 1.4F / 16, 0.1F / 16, 0);
+                // Window spans Y=11.125..12.875. Center the cropped matrix at Y=12.
+                liftFloorDisplayView.setMargin(2.4F / 16, 1.2F / 16, 0.1F / 16, 0);
                 liftFloorDisplayView.addStoredMatrixTransformations(graphicsHolder -> graphicsHolder.translate(0, 0, -SMALL_OFFSET));
                 if (liftFloorDisplayView.getTextLength() >= 3) {
                     liftFloorDisplayView.setBasicsAttributes(world,

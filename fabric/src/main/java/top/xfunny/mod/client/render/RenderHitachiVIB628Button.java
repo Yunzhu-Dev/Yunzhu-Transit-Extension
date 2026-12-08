@@ -191,7 +191,8 @@ public class RenderHitachiVIB628Button extends BlockEntityRenderer<HitachiVIB628
 
             for (int i = 0; i < count; i++) {
 
-                final LiftFloorDisplayView liftFloorDisplayView = new LiftFloorDisplayView();
+                final top.xfunny.mod.client.view.LiftDotMatrixView liftFloorDisplayView = new top.xfunny.mod.client.view.LiftDotMatrixView(
+                        top.xfunny.mod.lift.LiftDotMatrixProfile.PAFC, true);
                 liftFloorDisplayView.setBasicsAttributes(world,
                         blockPos,
                         sortedPositionsAndLifts.get(i).right(),

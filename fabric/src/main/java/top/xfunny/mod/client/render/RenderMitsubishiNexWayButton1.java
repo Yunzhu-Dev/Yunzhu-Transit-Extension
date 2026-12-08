@@ -194,7 +194,8 @@ public class RenderMitsubishiNexWayButton1 extends BlockEntityRenderer<Mitsubish
                 ObjectObjectImmutablePair<LiftDirection, ObjectObjectImmutablePair<String, String>> liftDetails = ClientGetLiftDetails.getLiftDetails(world, lift, Init.positionToBlockPos(lift.getCurrentFloor().getPosition()));
                 String floorNumber = liftDetails.right().left();
 
-                final LiftFloorDisplayView liftFloorDisplayView = new LiftFloorDisplayView();
+                final top.xfunny.mod.client.view.LiftDotMatrixView liftFloorDisplayView = new top.xfunny.mod.client.view.LiftDotMatrixView(
+                        top.xfunny.mod.lift.LiftDotMatrixProfile.MITSUBISHI_C730N, true);
                 liftFloorDisplayView.setBasicsAttributes(world,
                         blockPos,
                         sortedPositionsAndLifts.get(i).right(),
@@ -219,7 +220,6 @@ public class RenderMitsubishiNexWayButton1 extends BlockEntityRenderer<Mitsubish
                             6,
                             0xFFFA7A24);
                     liftFloorDisplayView.setAdaptMode(LiftFloorDisplayView.AdaptMode.FORCE_FIT_WIDTH);
-                    liftFloorDisplayView.setMargin(0.2F / 16, 0, 0, 0);
                 } else {
                     liftFloorDisplayView.setAdaptMode(LiftFloorDisplayView.AdaptMode.ASPECT_FILL);
                 }

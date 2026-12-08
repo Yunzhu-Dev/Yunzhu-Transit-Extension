@@ -9,6 +9,43 @@ import top.xfunny.mod.lift.LiftMotionProfile;
 import top.xfunny.mod.lift.LiftServiceMode;
 
 public class YteLiftConfig extends YteLiftConfigSchema {
+    public String getScopedDotFonts() { return scopedDotFonts; }
+    public void setScopedDotFonts(String data) {
+        scopedDotFonts = top.xfunny.mod.lift.ScopedDotFonts.encode(top.xfunny.mod.lift.ScopedDotFonts.decode(data));
+    }
+    public void setDotMatrixFont(top.xfunny.mod.lift.LiftDotMatrixProfile profile, String model, java.util.Map<String, String> glyphs) {
+        java.util.Map<String, String> scopes = top.xfunny.mod.lift.ScopedDotFonts.decode(scopedDotFonts);
+        scopes.put(top.xfunny.mod.lift.ScopedDotFonts.key(profile, model), top.xfunny.mod.lift.LiftDotFont.encode(glyphs, profile.rows));
+        scopedDotFonts = top.xfunny.mod.lift.ScopedDotFonts.encode(scopes);
+    }
+    public String getOtisSeries3Segments() { return otisSeries3Segments; }
+    public void setOtisSeries3Segments(String data) {
+        otisSeries3Segments = top.xfunny.mod.lift.OtisSegmentConfig.normalize(data);
+    }
+
+    public String getDotMatrix(top.xfunny.mod.lift.LiftDotMatrixProfile profile) {
+        if (profile == top.xfunny.mod.lift.LiftDotMatrixProfile.PAFC) return pafcDotMatrix;
+        if (profile == top.xfunny.mod.lift.LiftDotMatrixProfile.MITSUBISHI_C730N) return mitsubishiDotMatrix;
+        return top.xfunny.mod.lift.AdditionalDotMatrices.decode(additionalDotMatrices).getOrDefault(profile, "");
+    }
+    public void setDotMatrix(top.xfunny.mod.lift.LiftDotMatrixProfile profile, String data) {
+        String normalized = top.xfunny.mod.lift.LiftDotFont.normalize(data, profile);
+        if (profile == top.xfunny.mod.lift.LiftDotMatrixProfile.PAFC) pafcDotMatrix = normalized;
+        else if (profile == top.xfunny.mod.lift.LiftDotMatrixProfile.MITSUBISHI_C730N) mitsubishiDotMatrix = normalized;
+        else {
+            java.util.Map<top.xfunny.mod.lift.LiftDotMatrixProfile, String> entries = top.xfunny.mod.lift.AdditionalDotMatrices.decode(additionalDotMatrices);
+            entries.put(profile, normalized);
+            additionalDotMatrices = top.xfunny.mod.lift.AdditionalDotMatrices.encode(entries);
+        }
+    }
+
+    public String getPafcDotMatrix() { return pafcDotMatrix; }
+    public void setPafcDotMatrix(String data) {
+        pafcDotMatrix = top.xfunny.mod.lift.LiftDotFont.normalize(data);
+    }
+
+
+
 
     public YteLiftConfig(long liftId) {
         super(liftId, DEFAULT_SPEED, DEFAULT_ACCELERATION, DEFAULT_ADO_DISTANCE, DEFAULT_LEVELLING_DISTANCE, DEFAULT_LEVELLING_SPEED);

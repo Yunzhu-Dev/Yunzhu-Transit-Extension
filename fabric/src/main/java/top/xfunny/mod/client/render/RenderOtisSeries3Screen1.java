@@ -81,7 +81,8 @@ public class RenderOtisSeries3Screen1<T extends LiftPanelBase.BlockEntityBase> e
             final int count = 1;
 
             for (int i = 0; i < count; i++) {
-                final LiftFloorDisplayView liftFloorDisplayView = new LiftFloorDisplayView();
+                final OtisSegmentFloorDisplayView liftFloorDisplayView = new OtisSegmentFloorDisplayView();
+                liftFloorDisplayView.setDisplayLift(sortedPositionsAndLifts.get(i).right());
                 liftFloorDisplayView.setBasicsAttributes(world,
                         blockPos,
                         sortedPositionsAndLifts.get(i).right(),
@@ -96,6 +97,7 @@ public class RenderOtisSeries3Screen1<T extends LiftPanelBase.BlockEntityBase> e
                 liftFloorDisplayView.setTextAlign(TextView.HorizontalTextAlign.RIGHT);
                 liftFloorDisplayView.setLetterSpacing(0);
                 liftFloorDisplayView.setDisplayLength(2, 0);
+                liftFloorDisplayView.setAdaptMode(TextView.AdaptMode.FIT_WIDTH);
                 liftFloorDisplayView.setMargin(1.95F / 16, 0, 0, 0);
                 liftFloorDisplayView.addStoredMatrixTransformations(graphicsHolder -> graphicsHolder.translate(0, 0, -SMALL_OFFSET));
 

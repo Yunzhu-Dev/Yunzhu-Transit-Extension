@@ -284,10 +284,11 @@ public class RenderShanghaiMitsubishiLehy3Button4 extends BlockEntityRenderer<Sh
     }
 
     /** 仅本型号使用的横向压扁楼层文本。 */
-    private static class SquishedFloorDisplayView extends LiftFloorDisplayView {
+    private static class SquishedFloorDisplayView extends top.xfunny.mod.client.view.LiftDotMatrixView {
         private final float scaleX;
 
         private SquishedFloorDisplayView(float scaleX) {
+            super(top.xfunny.mod.lift.LiftDotMatrixProfile.MITSUBISHI_C730N, true);
             this.scaleX = scaleX;
         }
 

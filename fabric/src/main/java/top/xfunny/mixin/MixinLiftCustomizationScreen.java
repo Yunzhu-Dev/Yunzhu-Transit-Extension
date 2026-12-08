@@ -700,6 +700,12 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
                     yte$doorHoldEnabled, yte$doorButtonLightMode, yte$floorCancelMode, false,
                     yte$arrivalLanternTriggerMode, yte$serviceMode, liftNumber);
             config.setDoorOpenDelaySeconds(doorOpenDelaySeconds);
+            config.setPafcDotMatrix(YteLiftConfigStore.getPafcDotMatrix(liftId));
+            config.setOtisSeries3Segments(YteLiftConfigStore.getOtisSegmentConfig(liftId).serialize());
+            config.setScopedDotFonts(YteLiftConfigStore.getScopedDotFonts(liftId));
+            for (top.xfunny.mod.lift.LiftDotMatrixProfile profile : top.xfunny.mod.lift.LiftDotMatrixProfile.values()) {
+                config.setDotMatrix(profile, YteLiftConfigStore.getDotMatrix(liftId, profile));
+            }
             YteLiftConfigStore.put(config);
 
             final YteUpdateDataRequest request = new YteUpdateDataRequest(

@@ -59,6 +59,9 @@ public abstract class LiftPanelBase extends BlockExtension implements DirectionH
     @Override
     // 处理按钮的使用交互
     public ActionResult onUse2(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+        if (player.isHolding(top.xfunny.mod.Items.LIFT_CALL_BUTTON_CUSTOMIZER.get())) {
+            return ActionResult.PASS;
+        }
         // 手持刷子切换锁定
         final ActionResult brushResult = IBlock.checkHoldingBrush(world, player, () -> {
             final boolean unlocked = !IBlock.getStatePropertySafe(state, UNLOCKED);

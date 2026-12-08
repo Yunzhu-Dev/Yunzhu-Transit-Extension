@@ -185,7 +185,8 @@ public class RenderHitachiB85Button2 extends BlockEntityRenderer<HitachiB85Butto
 
             for (int i = 0; i < count; i++) {
 
-                final LiftFloorDisplayView liftFloorDisplayView = new LiftFloorDisplayView();
+                final top.xfunny.mod.client.view.LiftDotMatrixView liftFloorDisplayView = new top.xfunny.mod.client.view.LiftDotMatrixView(
+                        top.xfunny.mod.lift.LiftDotMatrixProfile.HITACHI_MODERN, true);
                 liftFloorDisplayView.setBasicsAttributes(world,
                         blockPos,
                         sortedPositionsAndLifts.get(i).right(),

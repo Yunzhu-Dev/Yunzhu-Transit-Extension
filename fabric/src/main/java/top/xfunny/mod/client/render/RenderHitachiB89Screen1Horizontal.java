@@ -87,7 +87,8 @@ public class RenderHitachiB89Screen1Horizontal<T extends LiftPanelBase.BlockEnti
                 ObjectObjectImmutablePair<LiftDirection, ObjectObjectImmutablePair<String, String>> liftDetails = ClientGetLiftDetails.getLiftDetails(world, lift, org.mtr.mod.Init.positionToBlockPos(lift.getCurrentFloor().getPosition()));
                 String floorNumber = liftDetails.right().left();
                 final LiftDirection liftDirection = liftDetails.left();
-                final LiftFloorDisplayView liftFloorDisplayView = new LiftFloorDisplayView();
+                final top.xfunny.mod.client.view.LiftDotMatrixView liftFloorDisplayView = new top.xfunny.mod.client.view.LiftDotMatrixView(
+                        top.xfunny.mod.lift.LiftDotMatrixProfile.HITACHI_MODERN, true);
                 liftFloorDisplayView.setBasicsAttributes(world,
                         blockPos,
                         sortedPositionsAndLifts.get(i).right(),
@@ -98,6 +99,7 @@ public class RenderHitachiB89Screen1Horizontal<T extends LiftPanelBase.BlockEnti
                 ;
                 liftFloorDisplayView.setWidth(2.6F / 16);
                 liftFloorDisplayView.setHeight(2.8F / 16);
+                liftFloorDisplayView.setGravity(null);
                 liftFloorDisplayView.setTextAlign(TextView.HorizontalTextAlign.CENTER);
                 liftFloorDisplayView.setLetterSpacing(0);
                 liftFloorDisplayView.setDisplayLength(2, 0);

@@ -191,34 +191,18 @@ public class RenderHitachiButtonPAFC extends BlockEntityRenderer<HitachiButtonPA
 
             for (int i = 0; i < count; i++) {
 
-                final LiftFloorDisplayView liftFloorDisplayView = new LiftFloorDisplayView();
-                liftFloorDisplayView.setBasicsAttributes(world,
-                        blockPos,
-                        sortedPositionsAndLifts.get(i).right(),
-                        FontList.instance.getFont("hitachi-bxsclc5"),
-                        5.8F,
-                        0xFFFF4800);
+                final PafcDotMatrixView liftFloorDisplayView = new PafcDotMatrixView();
+                liftFloorDisplayView.setDisplayLift(sortedPositionsAndLifts.get(i).right());
+                liftFloorDisplayView.setBasicsAttributes(world, blockPos, sortedPositionsAndLifts.get(i).right(),
+                        FontList.instance.getFont("hitachi-bxsclc5"), 5.8F, 0xFFFF4800);
                 liftFloorDisplayView.setTextureId(String.format("hitachi_button_pafc_display_%d", i));
-                liftFloorDisplayView.setWidth(1.095F / 16); //1.12
+                liftFloorDisplayView.setWidth(1.095F / 16);
                 liftFloorDisplayView.setHeight(1.7F / 16);
-
                 liftFloorDisplayView.setMargin(0.007F, 0.7F / 16, 0, 0);
                 liftFloorDisplayView.setTextAlign(TextView.HorizontalTextAlign.CENTER);
+                liftFloorDisplayView.setGravity(Gravity.CENTER_HORIZONTAL);
                 liftFloorDisplayView.addStoredMatrixTransformations(graphicsHolder -> graphicsHolder.translate(0, 0, -SMALL_OFFSET));
 
-
-                if (liftFloorDisplayView.getTextLength() >= 3) {
-                    liftFloorDisplayView.setBasicsAttributes(world,
-                            blockPos,
-                            sortedPositionsAndLifts.get(i).right(),
-                            FontList.instance.getFont("hitachi-bxsclc5-pafc-compact"),
-                            5.8F,
-                            0xFFFF4800);
-                    liftFloorDisplayView.setMargin(0.008F, 0.7F / 16, 0, 0);
-                    liftFloorDisplayView.setAdaptMode(LiftFloorDisplayView.AdaptMode.FORCE_FIT_WIDTH);
-                } else {
-                    liftFloorDisplayView.setAdaptMode(LiftFloorDisplayView.AdaptMode.ASPECT_FILL);
-                }
                 final LiftArrowView liftArrowView = new LiftArrowView();
                 liftArrowView.setBasicsAttributes(world, blockPos, sortedPositionsAndLifts.get(i).right(), LiftArrowView.ArrowType.AUTO);
                 liftArrowView.setTexture(ARROW_TEXTURE);

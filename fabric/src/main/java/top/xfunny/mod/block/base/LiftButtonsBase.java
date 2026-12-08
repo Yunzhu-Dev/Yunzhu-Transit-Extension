@@ -81,6 +81,10 @@ public abstract class LiftButtonsBase extends BlockExtension implements Directio
     @Nonnull
     @Override
     public ActionResult onUse2(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+        // Let the tool handle this interaction before brush or hall-call logic.
+        if (player.isHolding(Items.LIFT_CALL_BUTTON_CUSTOMIZER.get())) {
+            return ActionResult.PASS;
+        }
         final ActionResult result = IBlock.checkHoldingBrush(world, player, () -> {
             final boolean unlocked = !IBlock.getStatePropertySafe(state, UNLOCKED);
             world.setBlockState(pos, state.with(new Property<>(UNLOCKED.data), unlocked));

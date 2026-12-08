@@ -192,7 +192,8 @@ public class RenderShanghaiMitsubishiNexWayCRButton1 extends BlockEntityRenderer
 
             for (int i = 0; i < count; i++) {
 
-                final LiftFloorDisplayView liftFloorDisplayView = new LiftFloorDisplayView();
+                final top.xfunny.mod.client.view.LiftDotMatrixView liftFloorDisplayView = new top.xfunny.mod.client.view.LiftDotMatrixView(
+                        top.xfunny.mod.lift.LiftDotMatrixProfile.MITSUBISHI_C730N, true);
                 final Lift lift = sortedPositionsAndLifts.get(i).right();
                 ObjectObjectImmutablePair<LiftDirection, ObjectObjectImmutablePair<String, String>> liftDetails = ClientGetLiftDetails.getLiftDetails(world, lift, Init.positionToBlockPos(lift.getCurrentFloor().getPosition()));
                 String floorNumber = liftDetails.right().left();
