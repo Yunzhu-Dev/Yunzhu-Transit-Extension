@@ -1,5 +1,12 @@
 package top.xfunny.mixin;
 
+import org.mtr.core.generated.data.LiftSchema;
+import org.mtr.core.serializer.WriterBase;
+import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import top.xfunny.mod.lift.LiftFloorPreview;
+
 import org.mtr.core.data.*;
 import org.mtr.core.data.Lift;
 // import org.mtr.core.generated.data.LiftSchema;
@@ -28,7 +35,7 @@ import top.xfunny.mod.lift.LiftMotionProfile;
 import top.xfunny.mod.lift.LiftServiceMode;
 
 @Mixin(value = Lift.class, remap = false)
-public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSchema, MixinLiftFields, MixinNameColorDataBaseSchema, LiftDisplayDirection {
+public abstract class MixinLift extends LiftSchema implements MixinLiftSchema, MixinLiftFields, MixinNameColorDataBaseSchema, LiftDisplayDirection {
 
     @Unique
     private static final long YTE_LIFT_STOPPING_TIME = Vehicle.DOOR_MOVE_TIME + 2500;
@@ -51,6 +58,37 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
 
     @Unique
     private static final long YTE_DOOR_CLOSE_PROTECTION_TIME = 300;
+
+    @Unique
+    private static final long YTE_MAX_MOTION_STEP_MILLIS = 20;
+
+    @Unique
+    private static final String YTE_PREVIEW_COMMITTED_FLOOR = "ytePreviewCommittedFloor";
+
+    @Unique
+    private static final String YTE_PREVIEW_DISPLAYED_FLOOR = "ytePreviewDisplayedFloor";
+
+    @Unique
+    private static final String YTE_PREVIEW_RETARGETING = "ytePreviewRetargeting";
+
+    @Unique
+    private final LiftFloorPreview yte$serverFloorPreview = new LiftFloorPreview();
+
+    @Unique
+    private int yte$previewCommittedFloor = Integer.MIN_VALUE;
+
+    @Unique
+    private int yte$previewDisplayedFloor = Integer.MIN_VALUE;
+
+    @Unique
+    private boolean yte$previewRetargeting;
+
+    // Set on each queue lookup in pressButton, before MTR checks either insertion condition.
+    @Unique
+    private boolean yte$blockInsertionBeforeStop;
+
+    @Unique
+    private boolean yte$brakingForMotionTarget;
 
     @Unique
     private int yte$motionTargetFloor = Integer.MIN_VALUE;
@@ -139,8 +177,25 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
         }
     }
     */
+    protected MixinLift(TransportMode transportMode, Data data) {
+        super(transportMode, data);
+    }
+
+    @Override
+    public void serializeData(WriterBase writer) {
+        super.serializeData(writer);
+        writer.writeInt(YTE_PREVIEW_COMMITTED_FLOOR, Math.max(-1, yte$previewCommittedFloor));
+        writer.writeInt(YTE_PREVIEW_DISPLAYED_FLOOR, Math.max(-1, yte$previewDisplayedFloor));
+        writer.writeBoolean(YTE_PREVIEW_RETARGETING, yte$previewRetargeting);
+    }
+
     @Inject(method = "updateData", at = @At("TAIL"))
     private void yte$restoreDoorAnimation(ReaderBase reader, CallbackInfo ci) {
+        if (isClientside()) {
+            yte$previewCommittedFloor = reader.getInt(YTE_PREVIEW_COMMITTED_FLOOR, Integer.MIN_VALUE);
+            yte$previewDisplayedFloor = reader.getInt(YTE_PREVIEW_DISPLAYED_FLOOR, Integer.MIN_VALUE);
+            yte$previewRetargeting = reader.getBoolean(YTE_PREVIEW_RETARGETING, false);
+        }
         // ADO events and regular snapshots travel independently. Once opening
         // starts, preserve its local timeline across opening/old closed snapshots.
         // A closing snapshot still takes effect normally.
@@ -165,6 +220,81 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
                 && !YteLiftConfigStore.getServiceMode(((Lift) (Object) this).getId()).acceptsHallCalls()) {
             cir.setReturnValue(Double.MAX_VALUE);
         }
+    }
+
+    @ModifyVariable(method = "pressButton", at = @At(value = "STORE", ordinal = 0), ordinal = 0)
+    private double yte$useActualPositionForInsertion(double nativeBrakingProgress) {
+        // The queue checks below use the configured motion curve in place of MTR's fixed braking distance.
+        return getInstructions().isEmpty() ? nativeBrakingProgress : getRailProgress();
+    }
+
+    @Redirect(method = "pressButton", at = @At(value = "INVOKE",
+            target = "Lorg/mtr/libraries/it/unimi/dsi/fastutil/objects/ObjectArrayList;get(I)Ljava/lang/Object;"))
+    private Object yte$readInsertionStop(ObjectArrayList<LiftInstruction> queue, int index,
+            LiftInstruction request, boolean addInstruction) {
+        final LiftInstruction stop = queue.get(index);
+        yte$blockInsertionBeforeStop = index == 0 && request.getFloor() != stop.getFloor()
+                && yte$isTooLateToInsertStop(request.getFloor(), stop.getFloor());
+        return stop;
+    }
+
+    @Redirect(method = "pressButton", at = @At(value = "INVOKE",
+            target = "Lorg/mtr/core/tool/Utilities;isBetween(DDD)Z"))
+    private boolean yte$allowInsertionBeforeStop(double requestedProgress, double fromProgress, double stopProgress) {
+        return !yte$blockInsertionBeforeStop && Utilities.isBetween(requestedProgress, fromProgress, stopProgress);
+    }
+
+    @Redirect(method = "pressButton", at = @At(value = "INVOKE", ordinal = 1,
+            target = "Lorg/mtr/core/data/LiftInstruction;getDirection()Lorg/mtr/core/data/LiftDirection;"))
+    private LiftDirection yte$allowInsertionBeforeTurnaround(LiftInstruction stop) {
+        return yte$blockInsertionBeforeStop ? LiftDirection.NONE : stop.getDirection();
+    }
+
+    @Unique
+    private boolean yte$isTooLateToInsertStop(int requestedFloor, int nextFloor) {
+        final double speed = getSpeed();
+        if (speed == 0) {
+            return false;
+        }
+        if (getStoppingCoolDown() > 0 || yte$twoStageFineLevelling
+                || yte$twoStageCoarseHoldRemaining > 0
+                || (nextFloor == yte$motionTargetFloor && yte$brakingForMotionTarget)) {
+            return true;
+        }
+
+        final long id = ((Lift) (Object) this).getId();
+        final boolean movingDown = speed < 0;
+        final double direction = Math.signum(speed);
+        // The indicator and the insertion check use the same server-side floor.
+        if (!isClientside() && YteLiftConfigStore.isFloorPreviewEnabled(id) && yte$previewDisplayedFloor >= 0
+                && (requestedFloor - yte$previewDisplayedFloor) * direction < 0) {
+            return true;
+        }
+        final double maximumSpeed = YteLiftConfigStore.getSpeed(id, movingDown) / 1000.0;
+        final double acceleration = YteLiftConfigStore.getAcceleration(id, movingDown) / 1_000_000.0;
+        final double levellingDistance = YteLiftConfigStore.getLevellingDistance(id);
+        final double levellingSpeed = YteLiftConfigStore.getLevellingSpeed(id) / 1000.0;
+        final LiftMotionProfile profile = YteLiftConfigStore.getMotionProfile(id);
+        // MTR can insert past an opposite-direction stop as well as between the car and the next stop.
+        return yte$requiresImmediateBraking(requestedFloor, direction, speed, profile, maximumSpeed, acceleration,
+                levellingDistance, levellingSpeed)
+                || yte$requiresImmediateBraking(nextFloor, direction, speed, profile, maximumSpeed, acceleration,
+                        levellingDistance, levellingSpeed);
+    }
+
+    @Unique
+    private boolean yte$requiresImmediateBraking(int floor, double direction, double speed, LiftMotionProfile profile,
+            double maximumSpeed, double acceleration, double levellingDistance, double levellingSpeed) {
+        double distance = direction * (invokeGetProgress(floor) - getRailProgress());
+        if (distance <= 0) {
+            return true;
+        }
+        final LiftMotionProfile.MotionResult next = profile.calculate(new LiftMotionProfile.MotionContext(
+                speed, maximumSpeed, acceleration, distance, levellingDistance, levellingSpeed, direction,
+                YTE_MAX_MOTION_STEP_MILLIS, false));
+        final double nextSpeed = next.speed * direction;
+        return nextSpeed + 1E-9 < Math.abs(speed) || next.enterFineLevelling
+                || distance <= nextSpeed * YTE_MAX_MOTION_STEP_MILLIS;
     }
 
     /**
@@ -304,6 +434,12 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
                 && getRailProgress() != invokeGetProgress(nextFloor));
         */
         final boolean adoLevelling = getStoppingCoolDown() > 0 && getSpeed() != 0 && !getInstructions().isEmpty();
+        final double previousProgress = getRailProgress();
+        final double previousSpeed = getSpeed();
+        if (previousSpeed == 0 || getInstructions().isEmpty()
+                || getInstructions().get(0).getFloor() != yte$motionTargetFloor) {
+            yte$brakingForMotionTarget = false;
+        }
 
         if (getStoppingCoolDown() > 0 && !adoLevelling) {
             setStoppingCoolDown(Math.max(getStoppingCoolDown() - millisElapsed, 0));
@@ -456,11 +592,43 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
             setRailProgress(Utilities.clamp(getRailProgress() + getSpeed() * millisElapsed, 0, invokeGetProgress(Integer.MAX_VALUE)));
         }
 
+        final boolean previewEnabled = YteLiftConfigStore.isFloorPreviewEnabled(id);
+        final int previewTarget = getInstructions().isEmpty() ? -1 : getInstructions().get(0).getFloor();
+        if (getSpeed() != 0 && Math.abs(getSpeed()) + 1E-9 < Math.abs(previousSpeed)) {
+            yte$brakingForMotionTarget = true;
+        }
         if (isClientside()) {
             yte$updateDisplayFacts(levellingDistance);
             yte$updateDisplayDirection(millisElapsed);
+            final LiftDisplayState display = LiftDisplayState.get(id);
+            final LiftFloorPreview preview = display.getFloorPreview();
+            if (yte$previewDisplayedFloor != Integer.MIN_VALUE) {
+                preview.applySyncedFloor(previewEnabled ? yte$previewDisplayedFloor : -1,
+                        yte$previewRetargeting, System.nanoTime());
+            } else {
+                yte$updateFloorPreview(preview, previewEnabled, previewTarget, previousProgress, previousSpeed,
+                        motionProfile, customMaxSpeed, customAccel, levellingDistance, levellingSpeed, millisElapsed);
+                if (yte$previewCommittedFloor != Integer.MIN_VALUE) {
+                    preview.applyCommittedTarget(yte$previewCommittedFloor);
+                }
+            }
             LiftArrivalLanternState.get(id).update(
-                    LiftDisplayState.get(id), YteLiftConfigStore.getArrivalLanternTriggerMode(id));
+                    display, YteLiftConfigStore.getArrivalLanternTriggerMode(id));
+        } else {
+            yte$updateFloorPreview(yte$serverFloorPreview, previewEnabled, previewTarget, previousProgress, previousSpeed,
+                    motionProfile, customMaxSpeed, customAccel, levellingDistance, levellingSpeed, millisElapsed);
+            final boolean keepCommitment = previewEnabled && previewTarget >= 0 && previewTarget == yte$previewCommittedFloor
+                    && getSpeed() != 0;
+            final int committedFloor = keepCommitment ? previewTarget : yte$serverFloorPreview.getRevealedTarget();
+            final int displayedFloor = committedFloor >= 0 ? committedFloor : yte$serverFloorPreview.getDisplayedFloor();
+            final boolean retargeting = yte$serverFloorPreview.isRetargeting();
+            if (yte$previewCommittedFloor != committedFloor || yte$previewDisplayedFloor != displayedFloor
+                    || yte$previewRetargeting != retargeting) {
+                yte$previewCommittedFloor = committedFloor;
+                yte$previewDisplayedFloor = displayedFloor;
+                yte$previewRetargeting = retargeting;
+                setNeedsUpdate(true);
+            }
         }
 
         if (getData() instanceof Simulator) {
@@ -472,6 +640,25 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
 
             setNeedsUpdate(false);
         }
+    }
+
+    @Unique
+    private void yte$updateFloorPreview(LiftFloorPreview preview, boolean enabled, int target, double previousProgress,
+            double previousSpeed, LiftMotionProfile motionProfile, double maxSpeed, double acceleration,
+            double levellingDistance, double levellingSpeed, long millisElapsed) {
+        if (!enabled || getSpeed() == 0 || target < 0 || target >= getFloors().size()) {
+            preview.reset();
+            return;
+        }
+        final double distance = Math.abs(invokeGetProgress(target) - previousProgress);
+        final double peakSpeed = motionProfile.predictPeakSpeed(distance, previousSpeed, maxSpeed, acceleration,
+                levellingDistance, levellingSpeed);
+        final double brakingDistance = motionProfile.predictBrakingDistance(distance, peakSpeed, maxSpeed, acceleration,
+                levellingDistance, levellingSpeed);
+        final boolean braking = Math.abs(getSpeed()) + 1E-9 < Math.abs(previousSpeed)
+                || yte$twoStageFineLevelling || yte$twoStageCoarseHoldRemaining > 0;
+        preview.update(target, getFloors().size(), this::invokeGetProgress, previousProgress,
+                getRailProgress(), previousSpeed, getSpeed(), peakSpeed, brakingDistance, acceleration, braking, millisElapsed);
     }
 
     @Unique

@@ -124,6 +124,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
     @Unique private ButtonWidgetExtension yte$professionalModeButton;
     @Unique private ButtonWidgetExtension yte$directionLinkButton;
     @Unique private ButtonWidgetExtension yte$motionProfileButton;
+    @Unique private ButtonWidgetExtension yte$floorPreviewButton;
     @Unique private ButtonWidgetExtension yte$doorHoldButton;
     @Unique private ButtonWidgetExtension yte$doorButtonLightModeButton;
     @Unique private ButtonWidgetExtension yte$floorCancelModeButton;
@@ -162,6 +163,8 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
     @Unique private boolean yte$lastSentDirectionParametersLinked = true;
     @Unique private LiftMotionProfile yte$motionProfile = LiftMotionProfile.STANDARD;
     @Unique private LiftMotionProfile yte$lastSentMotionProfile = LiftMotionProfile.STANDARD;
+    @Unique private boolean yte$floorPreviewEnabled;
+    @Unique private boolean yte$lastSentFloorPreviewEnabled;
     @Unique private boolean yte$doorHoldEnabled;
     @Unique private boolean yte$lastSentDoorHoldEnabled;
     @Unique private LiftDoorButtonLightMode yte$doorButtonLightMode = LiftDoorButtonLightMode.MOMENTARY;
@@ -208,6 +211,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
         final double currentDownAccel = config != null ? config.getDownAcceleration() : currentAccel;
         yte$directionParametersLinked = config == null || config.areDirectionParametersLinked();
         yte$motionProfile = config == null ? LiftMotionProfile.STANDARD : config.getMotionProfile();
+        yte$floorPreviewEnabled = config != null && config.isFloorPreviewEnabled();
         yte$doorHoldEnabled = config != null && config.isDoorHoldEnabled();
         yte$doorButtonLightMode = config == null ? LiftDoorButtonLightMode.MOMENTARY : config.getDoorButtonLightMode();
         yte$floorCancelMode = config == null ? LiftFloorCancelMode.DOUBLE_CLICK : config.getFloorCancelMode();
@@ -259,6 +263,8 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
                 TextHelper.literal(""), button -> yte$toggleDirectionParametersLinked());
         yte$motionProfileButton = new ButtonWidgetExtension(0, 0, 0, IGui.SQUARE_SIZE,
                 TextHelper.literal(""), button -> yte$toggleMotionProfile());
+        yte$floorPreviewButton = new ButtonWidgetExtension(0, 0, 0, IGui.SQUARE_SIZE,
+                TextHelper.literal(""), button -> yte$toggleFloorPreview());
         yte$doorHoldButton = new ButtonWidgetExtension(0, 0, 0, IGui.SQUARE_SIZE,
                 TextHelper.literal(""), button -> yte$toggleDoorHold());
         yte$doorButtonLightModeButton = new ButtonWidgetExtension(0, 0, 0, IGui.SQUARE_SIZE,
@@ -296,6 +302,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
         yte$lastSentDownAccel = currentDownAccel;
         yte$lastSentDirectionParametersLinked = yte$directionParametersLinked;
         yte$lastSentMotionProfile = yte$motionProfile;
+        yte$lastSentFloorPreviewEnabled = yte$floorPreviewEnabled;
         yte$lastSentAdoDistance = currentAdoDistance;
         yte$lastSentLevellingDistance = currentLevellingDistance;
         yte$lastSentLevellingSpeed = currentLevellingSpeed;
@@ -332,6 +339,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
         addChild(new ClickableWidget(yte$professionalModeButton));
         addChild(new ClickableWidget(yte$directionLinkButton));
         addChild(new ClickableWidget(yte$motionProfileButton));
+        addChild(new ClickableWidget(yte$floorPreviewButton));
         addChild(new ClickableWidget(yte$doorHoldButton));
         addChild(new ClickableWidget(yte$doorButtonLightModeButton));
         addChild(new ClickableWidget(yte$floorCancelModeButton));
@@ -449,14 +457,15 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
             case TAB_MOTION:
                 yte$positionFullWidth(yte$directionLinkButton, 1);
                 yte$positionFullWidth(yte$motionProfileButton, 2);
-                yte$positionSlider(yte$sliderSpeed, 4);
-                yte$positionField(yte$speedField, 4);
-                yte$positionSlider(yte$sliderAcceleration, 6);
-                yte$positionField(yte$accelerationField, 6);
-                yte$positionSlider(yte$sliderDownSpeed, 8);
-                yte$positionField(yte$downSpeedField, 8);
-                yte$positionSlider(yte$sliderDownAcceleration, 10);
-                yte$positionField(yte$downAccelerationField, 10);
+                yte$positionFullWidth(yte$floorPreviewButton, 3);
+                yte$positionSlider(yte$sliderSpeed, 5);
+                yte$positionField(yte$speedField, 5);
+                yte$positionSlider(yte$sliderAcceleration, 7);
+                yte$positionField(yte$accelerationField, 7);
+                yte$positionSlider(yte$sliderDownSpeed, 9);
+                yte$positionField(yte$downSpeedField, 9);
+                yte$positionSlider(yte$sliderDownAcceleration, 11);
+                yte$positionField(yte$downAccelerationField, 11);
                 break;
             case TAB_LEVEL:
                 yte$positionSlider(yte$sliderAdoDistance, 2);
@@ -500,7 +509,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
             case TAB_BASE:
                 return 14;
             case TAB_MOTION:
-                return yte$directionParametersLinked ? 6 : 10;
+                return yte$directionParametersLinked ? 7 : 11;
             case TAB_LEVEL:
                 return 8;
             case TAB_DOOR:
@@ -572,13 +581,13 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
                 break;
             case TAB_MOTION:
                 if (yte$directionParametersLinked) {
-                    yte$drawModeLabel(graphicsHolder, "gui.yte.lift_speed", "gui.yte.lift_speed_value", values[0], 3);
-                    yte$drawModeLabel(graphicsHolder, "gui.yte.lift_acceleration", "gui.yte.lift_acceleration_value", values[2], 5);
+                    yte$drawModeLabel(graphicsHolder, "gui.yte.lift_speed", "gui.yte.lift_speed_value", values[0], 4);
+                    yte$drawModeLabel(graphicsHolder, "gui.yte.lift_acceleration", "gui.yte.lift_acceleration_value", values[2], 6);
                 } else {
-                    yte$drawModeLabel(graphicsHolder, "gui.yte.lift_up_speed", "gui.yte.lift_up_speed_value", values[0], 3);
-                    yte$drawModeLabel(graphicsHolder, "gui.yte.lift_up_acceleration", "gui.yte.lift_up_acceleration_value", values[2], 5);
-                    yte$drawModeLabel(graphicsHolder, "gui.yte.lift_down_speed", "gui.yte.lift_down_speed_value", values[1], 7);
-                    yte$drawModeLabel(graphicsHolder, "gui.yte.lift_down_acceleration", "gui.yte.lift_down_acceleration_value", values[3], 9);
+                    yte$drawModeLabel(graphicsHolder, "gui.yte.lift_up_speed", "gui.yte.lift_up_speed_value", values[0], 4);
+                    yte$drawModeLabel(graphicsHolder, "gui.yte.lift_up_acceleration", "gui.yte.lift_up_acceleration_value", values[2], 6);
+                    yte$drawModeLabel(graphicsHolder, "gui.yte.lift_down_speed", "gui.yte.lift_down_speed_value", values[1], 8);
+                    yte$drawModeLabel(graphicsHolder, "gui.yte.lift_down_acceleration", "gui.yte.lift_down_acceleration_value", values[3], 10);
                 }
                 break;
             case TAB_LEVEL:
@@ -666,6 +675,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
                 || upAccel != yte$lastSentAccel || downAccel != yte$lastSentDownAccel
                 || yte$directionParametersLinked != yte$lastSentDirectionParametersLinked
                 || yte$motionProfile != yte$lastSentMotionProfile
+                || yte$floorPreviewEnabled != yte$lastSentFloorPreviewEnabled
                 || adoDistance != yte$lastSentAdoDistance || levellingDistance != yte$lastSentLevellingDistance
                 || doorOpenDelaySeconds != yte$lastSentDoorOpenDelaySeconds
                 || levellingSpeed != yte$lastSentLevellingSpeed
@@ -681,6 +691,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
             yte$lastSentDownAccel = downAccel;
             yte$lastSentDirectionParametersLinked = yte$directionParametersLinked;
             yte$lastSentMotionProfile = yte$motionProfile;
+            yte$lastSentFloorPreviewEnabled = yte$floorPreviewEnabled;
             yte$lastSentAdoDistance = adoDistance;
             yte$lastSentDoorOpenDelaySeconds = doorOpenDelaySeconds;
             yte$doorOpenDelaySliderAnchor = yte$sliderDoorOpenDelay.getIntValue();
@@ -700,6 +711,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
                     yte$doorHoldEnabled, yte$doorButtonLightMode, yte$floorCancelMode, false,
                     yte$arrivalLanternTriggerMode, yte$serviceMode, liftNumber);
             config.setDoorOpenDelaySeconds(doorOpenDelaySeconds);
+            config.setFloorPreviewEnabled(yte$floorPreviewEnabled);
             YteLiftConfigStore.put(config);
 
             final YteUpdateDataRequest request = new YteUpdateDataRequest(
@@ -792,6 +804,12 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
     @Unique
     private void yte$toggleMotionProfile() {
         yte$motionProfile = yte$motionProfile.next();
+        yte$updateModeWidgets();
+    }
+
+    @Unique
+    private void yte$toggleFloorPreview() {
+        yte$floorPreviewEnabled = !yte$floorPreviewEnabled;
         yte$updateModeWidgets();
     }
 
@@ -940,6 +958,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
         yte$professionalModeButton.setVisibleMapped(motionTab || levelTab);
         yte$directionLinkButton.setVisibleMapped(motionTab);
         yte$motionProfileButton.setVisibleMapped(motionTab);
+        yte$floorPreviewButton.setVisibleMapped(motionTab);
 
         // 门与楼层标签
         yte$doorHoldButton.setVisibleMapped(doorTab);
@@ -977,6 +996,9 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
                 : "gui.yte.lift_direction_link_off").data));
         yte$motionProfileButton.setMessage2(new Text(TextHelper.translatable(
                 yte$motionProfile.getTranslationKey()).data));
+        yte$floorPreviewButton.setMessage2(new Text(TextHelper.translatable(yte$floorPreviewEnabled
+                ? "gui.yte.lift_floor_preview_on"
+                : "gui.yte.lift_floor_preview_off").data));
         yte$doorHoldButton.setMessage2(new Text(TextHelper.translatable(yte$doorHoldEnabled
                 ? "gui.yte.lift_door_hold_on"
                 : "gui.yte.lift_door_hold_off").data));

@@ -424,6 +424,8 @@
   "gui.yte.lift_direction_link_on": "上昇・下降パラメータ連動：オン",
   "gui.yte.lift_direction_link_off": "上昇・下降パラメータ連動：オフ",
   "gui.yte.lift_motion_profile_standard": "走行曲線：標準",
+  "gui.yte.lift_floor_preview_on": "階床先行表示：オン",
+  "gui.yte.lift_floor_preview_off": "階床先行表示：オフ",
   "gui.yte.lift_motion_profile_two_stage": "走行曲線：二段階着床",
   "gui.yte.lift_motion_profile_reverse_levelling": "走行曲線：反転着床",
   "gui.yte.lift_overshoot_distance": "行き過ぎ距離 (m)",

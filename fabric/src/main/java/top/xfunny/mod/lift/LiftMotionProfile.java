@@ -106,6 +106,34 @@ public enum LiftMotionProfile {
 
     public abstract MotionResult calculate(MotionContext context);
 
+    /** Estimates the speed at the end of acceleration, including runs without a cruise phase. */
+    public double predictPeakSpeed(double distanceToTarget, double speed, double maximumSpeed,
+            double acceleration, double levellingDistance, double levellingSpeed) {
+        final double levellingApproach = getLevellingApproach(distanceToTarget, levellingDistance, levellingSpeed);
+        final double brakingTargetSpeed = getBrakingTargetSpeed(levellingApproach, maximumSpeed, levellingSpeed);
+        final double peakSpeedSquared = Math.min(maximumSpeed * maximumSpeed,
+                acceleration * (distanceToTarget - levellingApproach)
+                        + (speed * speed + brakingTargetSpeed * brakingTargetSpeed) / 2);
+        return Math.sqrt(peakSpeedSquared);
+    }
+
+    public double predictBrakingDistance(double distanceToTarget, double peakSpeed, double maximumSpeed,
+            double acceleration, double levellingDistance, double levellingSpeed) {
+        final double levellingApproach = getLevellingApproach(distanceToTarget, levellingDistance, levellingSpeed);
+        final double brakingTargetSpeed = getBrakingTargetSpeed(levellingApproach, maximumSpeed, levellingSpeed);
+        return levellingApproach + Math.max(0,
+                (peakSpeed * peakSpeed - brakingTargetSpeed * brakingTargetSpeed) / (2 * acceleration));
+    }
+
+    private static double getLevellingApproach(double distanceToTarget, double levellingDistance, double levellingSpeed) {
+        return levellingDistance > 0 && levellingSpeed > 0 ? Math.min(levellingDistance, distanceToTarget) : 0;
+    }
+
+    private double getBrakingTargetSpeed(double levellingApproach, double maximumSpeed, double levellingSpeed) {
+        return levellingApproach == 0 ? 0
+                : Math.min(maximumSpeed, this == TWO_STAGE ? TWO_STAGE_COARSE_STOP_SPEED : levellingSpeed);
+    }
+
     private static double calculateApproachSpeed(MotionContext context, double distanceToBrakingTarget,
             double brakingTargetSpeed, boolean forceBoundarySpeed, double minimumBrakingSpeed) {
         final double requiredBrakingDistance = Math.max(

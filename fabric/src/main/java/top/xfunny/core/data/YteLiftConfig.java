@@ -98,6 +98,10 @@ public class YteLiftConfig extends YteLiftConfigSchema {
 
     public double getAdoDistance() { return adoDistance; }
 
+    public boolean isFloorPreviewEnabled() { return floorPreviewEnabled; }
+
+    public void setFloorPreviewEnabled(boolean enabled) { floorPreviewEnabled = enabled; }
+
     public double getDoorOpenDelaySeconds() { return doorOpenDelaySeconds; }
 
     public double getLevellingDistance() { return levellingDistance; }

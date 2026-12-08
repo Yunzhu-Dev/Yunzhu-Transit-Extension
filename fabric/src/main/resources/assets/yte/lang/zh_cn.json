@@ -424,6 +424,8 @@
   "gui.yte.lift_direction_link_on": "上下行参数联动：开",
   "gui.yte.lift_direction_link_off": "上下行参数联动：关",
   "gui.yte.lift_motion_profile_standard": "运行曲线：标准",
+  "gui.yte.lift_floor_preview_on": "楼层预显：开启",
+  "gui.yte.lift_floor_preview_off": "楼层预显：关闭",
   "gui.yte.lift_motion_profile_two_stage": "运行曲线：二段式平层",
   "gui.yte.lift_motion_profile_reverse_levelling": "运行曲线：反向平层",
   "gui.yte.lift_overshoot_distance": "越过距离（m）",

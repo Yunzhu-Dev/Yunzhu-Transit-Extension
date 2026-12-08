@@ -429,6 +429,8 @@
   "gui.yte.lift_direction_link_on": "Link up/down parameters: On",
   "gui.yte.lift_direction_link_off": "Link up/down parameters: Off",
   "gui.yte.lift_motion_profile_standard": "Motion profile: Standard",
+  "gui.yte.lift_floor_preview_on": "Floor Preview: On",
+  "gui.yte.lift_floor_preview_off": "Floor Preview: Off",
   "gui.yte.lift_motion_profile_two_stage": "Motion profile: Two-stage levelling",
   "gui.yte.lift_motion_profile_reverse_levelling": "Motion profile: Reverse levelling",
   "gui.yte.lift_overshoot_distance": "Overshoot distance (m)",

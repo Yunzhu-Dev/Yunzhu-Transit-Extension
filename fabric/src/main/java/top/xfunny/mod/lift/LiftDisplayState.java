@@ -14,6 +14,7 @@ public final class LiftDisplayState {
     private static final Map<Long, LiftDisplayState> STATES = new ConcurrentHashMap<>();
 
     private final long liftId;
+    private final LiftFloorPreview floorPreview = new LiftFloorPreview();
     private LiftDirection movementDirection = LiftDirection.NONE;
     private LiftDirection targetDirection = LiftDirection.NONE;
     private LiftDirection plannedArrivalDirection = LiftDirection.NONE;
@@ -84,6 +85,7 @@ public final class LiftDisplayState {
     public boolean isDoorCycle() { return doorCycle; }
     public boolean isIdle() { return idle; }
     public int getDisplayedFloor() { return displayedFloor; }
+    public LiftFloorPreview getFloorPreview() { return floorPreview; }
     public int getExactFloor() { return exactFloor; }
     public int getTargetFloor() { return targetFloor; }
     public double getSpeed() { return speed; }

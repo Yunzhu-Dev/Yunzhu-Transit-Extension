@@ -14,6 +14,7 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
     protected boolean directionParametersLinked;
     protected String motionProfile;
     protected double adoDistance;
+    protected boolean floorPreviewEnabled;
     protected double doorOpenDelaySeconds;
     protected double levellingDistance;
     protected double levellingSpeed;
@@ -33,6 +34,7 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
     private static final String KEY_DIRECTION_PARAMETERS_LINKED = "direction_parameters_linked";
     private static final String KEY_MOTION_PROFILE = "motion_profile";
     private static final String KEY_ADO_DISTANCE = "ado_distance";
+    private static final String KEY_FLOOR_PREVIEW_ENABLED = "floor_preview_enabled";
     private static final String KEY_DOOR_OPEN_DELAY_SECONDS = "door_open_delay_seconds";
     private static final String KEY_DOOR_OPEN_DELAY_STEPS = "door_open_delay_steps";
     private static final String KEY_LEVELLING_DISTANCE = "levelling_distance";
@@ -170,6 +172,7 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
         directionParametersLinked = readerBase.getBoolean(KEY_DIRECTION_PARAMETERS_LINKED, true);
         motionProfile = readerBase.getString(KEY_MOTION_PROFILE, DEFAULT_MOTION_PROFILE);
         readerBase.unpackDouble(KEY_ADO_DISTANCE, value -> adoDistance = value);
+        floorPreviewEnabled = readerBase.getBoolean(KEY_FLOOR_PREVIEW_ENABLED, false);
         final double legacyDelay = Math.max(0, readerBase.getInt(KEY_DOOR_OPEN_DELAY_STEPS, 0))
                 * (double) DOOR_OPEN_DELAY_STEP_MILLIS / 1000;
         doorOpenDelaySeconds = validateDoorOpenDelay(readerBase.getDouble(KEY_DOOR_OPEN_DELAY_SECONDS, legacyDelay));
@@ -195,6 +198,7 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
         writerBase.writeBoolean(KEY_DIRECTION_PARAMETERS_LINKED, directionParametersLinked);
         writerBase.writeString(KEY_MOTION_PROFILE, motionProfile);
         writerBase.writeDouble(KEY_ADO_DISTANCE, adoDistance);
+        writerBase.writeBoolean(KEY_FLOOR_PREVIEW_ENABLED, floorPreviewEnabled);
         writerBase.writeDouble(KEY_DOOR_OPEN_DELAY_SECONDS, doorOpenDelaySeconds);
         writerBase.writeDouble(KEY_LEVELLING_DISTANCE, levellingDistance);
         writerBase.writeDouble(KEY_LEVELLING_SPEED, levellingSpeed);
