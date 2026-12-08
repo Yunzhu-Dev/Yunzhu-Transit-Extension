@@ -41,6 +41,7 @@ tasks.register("setupFiles") {
         outputs.upToDateWhen { false }
         from "src/main/fabric.mod.template.json"
         into "src/main/resources"
+        filteringCharset = "UTF-8"
         filter(ReplaceTokens, tokens: [
                 "minecraft": project.findProperty("minecraftVersion") ?: minecraftVersion,
                 "version"  : version
@@ -51,6 +52,7 @@ tasks.register("setupFiles") {
         outputs.upToDateWhen { false }
         from "src/main/KeysTemplate.java"
         into "src/main/java/top/xfunny/mod"
+        filteringCharset = "UTF-8"
         filter(ReplaceTokens, tokens: [
                 "version"   : version,
                 "build_time": ZonedDateTime.now().format(DateTimeFormatter.ofPattern("yyMMdd-HHmmXX"))
