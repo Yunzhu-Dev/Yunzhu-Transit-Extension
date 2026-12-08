@@ -24,6 +24,7 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
     protected String arrivalLanternTriggerMode;
     protected String serviceMode;
     protected String liftNumber;
+    protected String cabinDoorType = "CENTER";
 
     private static final String KEY_LIFT_ID = "lift_id";
     private static final String KEY_SPEED = "speed";
@@ -183,6 +184,7 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
                 KEY_ARRIVAL_LANTERN_TRIGGER_MODE, DEFAULT_ARRIVAL_LANTERN_TRIGGER_MODE);
         serviceMode = readerBase.getString(KEY_SERVICE_MODE, DEFAULT_SERVICE_MODE);
         liftNumber = readerBase.getString(KEY_LIFT_NUMBER, DEFAULT_LIFT_NUMBER);
+        cabinDoorType = readerBase.getString("cabin_door_type", "CENTER");
     }
 
     @Override
@@ -205,6 +207,7 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
         writerBase.writeString(KEY_ARRIVAL_LANTERN_TRIGGER_MODE, arrivalLanternTriggerMode);
         writerBase.writeString(KEY_SERVICE_MODE, serviceMode);
         writerBase.writeString(KEY_LIFT_NUMBER, liftNumber);
+        writerBase.writeString("cabin_door_type", cabinDoorType);
     }
 
     @Override

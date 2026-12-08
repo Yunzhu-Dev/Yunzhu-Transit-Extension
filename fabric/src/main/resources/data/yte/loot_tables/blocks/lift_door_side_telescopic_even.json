@@ -1,0 +1,29 @@
+{
+	"type": "minecraft:block",
+	"pools": [
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"conditions": [
+						{
+							"condition": "minecraft:block_state_property",
+							"block": "yte:lift_door_side_telescopic_even",
+							"properties": {
+								"half": "lower",
+								"side": "left"
+							}
+						}
+					],
+					"name": "yte:lift_door_side_telescopic_even"
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:survives_explosion"
+				}
+			]
+		}
+	]
+}

@@ -20,6 +20,7 @@ import top.xfunny.mod.block.KoneMDoor1;
 import top.xfunny.mod.block.MitsubishiNexWayDoor1;
 import top.xfunny.mod.block.OtisE411USDoor1;
 import top.xfunny.mod.block.SchindlerQKS9Door1;
+import top.xfunny.mod.block.TelescopicLiftDoor;
 
 @Mixin(value = BlockPSDAPGDoorBase.BlockEntityBase.class, remap = false)
 public abstract class MixinLiftDoorBlockEntity extends BlockEntityExtension {
@@ -85,6 +86,7 @@ public abstract class MixinLiftDoorBlockEntity extends BlockEntityExtension {
     private boolean yte$isLiftDoor() {
         final Object self = this;
         return self instanceof BlockLiftDoor.BlockEntity
+                || self instanceof TelescopicLiftDoor.BlockEntity
                 || self instanceof BlockLiftDoorOdd.BlockEntity
                 || self instanceof HitachiB85Door1.BlockEntity
                 || self instanceof KoneMDoor1.BlockEntity

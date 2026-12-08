@@ -6,6 +6,7 @@ import top.xfunny.mod.lift.LiftDoorButtonLightMode;
 import top.xfunny.mod.lift.LiftFloorCancelMode;
 import top.xfunny.mod.lift.LiftMotionProfile;
 import top.xfunny.mod.lift.LiftServiceMode;
+import top.xfunny.mod.lift.LiftCabinDoorType;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,6 +16,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * 由 YteSimulator (服务端) 和 YteData (客户端) 各自填充
  */
 public final class YteLiftConfigStore {
+    private static final Map<Long, LiftCabinDoorType> cabinDoorTypes = new ConcurrentHashMap<>();
+
+    public static LiftCabinDoorType getCabinDoorType(long liftId) {
+        return cabinDoorTypes.getOrDefault(liftId, LiftCabinDoorType.CENTER);
+    }
 
     private static final Map<Long, Double> speedMap = new ConcurrentHashMap<>();
     private static final Map<Long, Double> accelerationMap = new ConcurrentHashMap<>();
@@ -49,6 +55,7 @@ public final class YteLiftConfigStore {
                 config.getDoorButtonLightMode(), config.getFloorCancelMode(), config.isFloorCancelWhileMovingAllowed(),
                 config.getArrivalLanternTriggerMode(), config.getServiceMode());
         doorOpenDelaySecondsMap.put(liftId, config.getDoorOpenDelaySeconds());
+        cabinDoorTypes.put(liftId, config.getCabinDoorType());
         setLiftNumber(liftId, config.getLiftNumber());
     }
 
@@ -186,6 +193,7 @@ public final class YteLiftConfigStore {
     }
 
     public static void remove(long liftId) {
+        cabinDoorTypes.remove(liftId);
         speedMap.remove(liftId);
         accelerationMap.remove(liftId);
         downSpeedMap.remove(liftId);
@@ -205,6 +213,7 @@ public final class YteLiftConfigStore {
     }
 
     public static void clear() {
+        cabinDoorTypes.clear();
         speedMap.clear();
         accelerationMap.clear();
         downSpeedMap.clear();

@@ -9,6 +9,8 @@ import org.mtr.mod.block.IBlock;
 import org.mtr.mod.block.TripleHorizontalBlock;
 import org.mtr.mod.generated.lang.TranslationProvider;
 import top.xfunny.mod.Blocks;
+import top.xfunny.mod.block.TelescopicLiftDoor;
+import org.mtr.mapping.mapper.TextHelper;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -66,7 +68,10 @@ public class ItemPSDAPGBase extends ItemExtension implements IBlock {
             final BlockPos newPos = pos.offset(playerFacing.rotateYClockwise(), x);
 
             for (int y = 0; y < 2; y++) {
-                final BlockState state = getBlockStateFromItem().with(new Property<>(BlockPSDAPGBase.FACING.data), playerFacing.data).with(new Property<>(HALF.data), y == 1 ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER);
+                BlockState state = getBlockStateFromItem().with(new Property<>(BlockPSDAPGBase.FACING.data), playerFacing.data).with(new Property<>(HALF.data), y == 1 ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER);
+                if (type.isTelescopic()) {
+                    state = state.with(new Property<>(TelescopicLiftDoor.OPENING_LEFT.data), context.getPlayer() != null && context.getPlayer().isSneaking());
+                }
                 if (item.isDoor) {
                     BlockState neighborState = state.with(new Property<>(SIDE.data), x == 0 ? EnumSide.LEFT : EnumSide.RIGHT);
                     if (type.isOdd) {
@@ -89,11 +94,18 @@ public class ItemPSDAPGBase extends ItemExtension implements IBlock {
 
     @Override
     public void addTooltips(ItemStack stack, @Nullable World world, List<MutableText> tooltip, TooltipContext options) {
+        if (type == EnumPSDAPGType.LIFT_DOOR_SIDE_TELESCOPIC_EVEN || type == EnumPSDAPGType.LIFT_DOOR_SIDE_TELESCOPIC_ODD) {
+            tooltip.add(TextHelper.translatable("tooltip.yte.telescopic_door_direction").formatted(TextFormatting.GRAY));
+        }
         tooltip.add((type.isLift ? type.isOdd ? TranslationProvider.TOOLTIP_MTR_RAILWAY_SIGN_ODD : TranslationProvider.TOOLTIP_MTR_RAILWAY_SIGN_EVEN : item.translationKey).getMutableText().formatted(TextFormatting.GRAY));
     }
 
     private BlockState getBlockStateFromItem() {
         switch (type) {
+            case LIFT_DOOR_SIDE_TELESCOPIC_EVEN: return Blocks.LIFT_DOOR_SIDE_TELESCOPIC_EVEN.get().getDefaultState();
+            case LIFT_DOOR_SIDE_TELESCOPIC_ODD: return Blocks.LIFT_DOOR_SIDE_TELESCOPIC_ODD.get().getDefaultState();
+            case LIFT_DOOR_CENTER_TELESCOPIC_EVEN: return Blocks.LIFT_DOOR_CENTER_TELESCOPIC_EVEN.get().getDefaultState();
+            case LIFT_DOOR_CENTER_TELESCOPIC_ODD: return Blocks.LIFT_DOOR_CENTER_TELESCOPIC_ODD.get().getDefaultState();
             case HITACHI_B85_DOOR_1:
                 return Blocks.HITACHI_B85_DOOR_1.get().getDefaultState();
             case KONE_M_DOOR_1:
@@ -111,6 +123,9 @@ public class ItemPSDAPGBase extends ItemExtension implements IBlock {
 
     public enum EnumPSDAPGType {
 
+        LIFT_DOOR_SIDE_TELESCOPIC_EVEN(false, false, true), LIFT_DOOR_SIDE_TELESCOPIC_ODD(false, true, true),
+        LIFT_DOOR_CENTER_TELESCOPIC_EVEN(false, false, true), LIFT_DOOR_CENTER_TELESCOPIC_ODD(false, true, true),
+
         SCHINDLER_QKS9_DOOR_1(false, false, true), MITSUBISHI_NEXWAY_DOOR_1(false, false, true), KONE_M_DOOR_1(false, false, true), HITACHI_B85_DOOR_1(false, false, true), OTIS_E411_US_DOOR_1(false, false, true),
         ;
 
@@ -123,6 +138,11 @@ public class ItemPSDAPGBase extends ItemExtension implements IBlock {
             this.isPSD = isPSD;
             this.isOdd = isOdd;
             this.isLift = isLift;
+        }
+
+        private boolean isTelescopic() {
+            return this == LIFT_DOOR_SIDE_TELESCOPIC_EVEN || this == LIFT_DOOR_SIDE_TELESCOPIC_ODD
+                    || this == LIFT_DOOR_CENTER_TELESCOPIC_EVEN || this == LIFT_DOOR_CENTER_TELESCOPIC_ODD;
         }
     }
 

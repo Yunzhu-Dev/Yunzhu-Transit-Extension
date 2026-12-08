@@ -7,8 +7,17 @@ import top.xfunny.mod.lift.LiftDoorButtonLightMode;
 import top.xfunny.mod.lift.LiftFloorCancelMode;
 import top.xfunny.mod.lift.LiftMotionProfile;
 import top.xfunny.mod.lift.LiftServiceMode;
+import top.xfunny.mod.lift.LiftCabinDoorType;
 
 public class YteLiftConfig extends YteLiftConfigSchema {
+    public LiftCabinDoorType getCabinDoorType() {
+        return LiftCabinDoorType.fromSerializedName(cabinDoorType);
+    }
+
+    public void setCabinDoorType(LiftCabinDoorType type) {
+        cabinDoorType = (type == null ? LiftCabinDoorType.CENTER : type).name();
+    }
+
 
     public YteLiftConfig(long liftId) {
         super(liftId, DEFAULT_SPEED, DEFAULT_ACCELERATION, DEFAULT_ADO_DISTANCE, DEFAULT_LEVELLING_DISTANCE, DEFAULT_LEVELLING_SPEED);

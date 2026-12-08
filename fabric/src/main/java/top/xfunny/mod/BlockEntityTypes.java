@@ -344,6 +344,7 @@ public class BlockEntityTypes {
     public static final BlockEntityTypeRegistryObject<MitsubishiNexWayDoor1.BlockEntity> MITSUBISHI_NEXWAY_DOOR_1;
     public static final BlockEntityTypeRegistryObject<OtisE411USDoor1.BlockEntity> OTIS_E411_US_DOOR_1;
     public static final BlockEntityTypeRegistryObject<SchindlerQKS9Door1.BlockEntity> SCHINDLER_QKS9_DOOR_1;
+    public static final BlockEntityTypeRegistryObject<TelescopicLiftDoor.BlockEntity> TELESCOPIC_LIFT_DOOR;
 
     public static final BlockEntityTypeRegistryObject<PATRS01RailwaySign.BlockEntity> PAT_RS01_RAILWAY_SIGN_2_EVEN;
     public static final BlockEntityTypeRegistryObject<PATRS01RailwaySign.BlockEntity> PAT_RS01_RAILWAY_SIGN_2_ODD;
@@ -696,6 +697,9 @@ public class BlockEntityTypes {
         MITSUBISHI_NEXWAY_DOOR_1 = Init.REGISTRY.registerBlockEntityType(new Identifier(Init.MOD_ID, "mitsubishi_nexway_door_1"), MitsubishiNexWayDoor1.BlockEntity::new, Blocks.MITSUBISHI_NEXWAY_DOOR_1::get);
         OTIS_E411_US_DOOR_1 = Init.REGISTRY.registerBlockEntityType(new Identifier(Init.MOD_ID, "otis_e411_us_door_1"), OtisE411USDoor1.BlockEntity::new, Blocks.OTIS_E411_US_DOOR_1::get);
         SCHINDLER_QKS9_DOOR_1 = Init.REGISTRY.registerBlockEntityType(new Identifier(Init.MOD_ID, "schindler_qks9_door_1"), SchindlerQKS9Door1.BlockEntity::new, Blocks.SCHINDLER_QKS9_DOOR_1::get);
+        TELESCOPIC_LIFT_DOOR = Init.REGISTRY.registerBlockEntityType(new Identifier(Init.MOD_ID, "telescopic_lift_door"), TelescopicLiftDoor.BlockEntity::new,
+                Blocks.LIFT_DOOR_SIDE_TELESCOPIC_EVEN::get, Blocks.LIFT_DOOR_SIDE_TELESCOPIC_ODD::get,
+                Blocks.LIFT_DOOR_CENTER_TELESCOPIC_EVEN::get, Blocks.LIFT_DOOR_CENTER_TELESCOPIC_ODD::get);
 
         PAT_RS01_RAILWAY_SIGN_2_EVEN = Init.REGISTRY.registerBlockEntityType(new Identifier(Init.MOD_ID, "pat_rs01_railway_sign_2_even"), (pos, state) -> new PATRS01RailwaySign.BlockEntity(2, false, pos, state), Blocks.PAT_RS01_RAILWAY_SIGN_2_EVEN::get);
         PAT_RS01_RAILWAY_SIGN_2_ODD = Init.REGISTRY.registerBlockEntityType(new Identifier(Init.MOD_ID, "pat_rs01_railway_sign_2_odd"), (pos, state) -> new PATRS01RailwaySign.BlockEntity(2, true, pos, state), Blocks.PAT_RS01_RAILWAY_SIGN_2_ODD::get);

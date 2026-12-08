@@ -34,6 +34,7 @@ import top.xfunny.mod.lift.LiftDoorButtonLightMode;
 import top.xfunny.mod.lift.LiftFloorCancelMode;
 import top.xfunny.mod.lift.LiftMotionProfile;
 import top.xfunny.mod.lift.LiftServiceMode;
+import top.xfunny.mod.lift.LiftCabinDoorType;
 
 import java.util.Locale;
 
@@ -129,6 +130,9 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
     @Unique private ButtonWidgetExtension yte$floorCancelModeButton;
     @Unique private ButtonWidgetExtension yte$arrivalLanternTriggerModeButton;
     @Unique private ButtonWidgetExtension yte$serviceModeButton;
+    @Unique private ButtonWidgetExtension yte$cabinDoorTypeButton;
+    @Unique private LiftCabinDoorType yte$cabinDoorType = LiftCabinDoorType.CENTER;
+    @Unique private LiftCabinDoorType yte$lastSentCabinDoorType = LiftCabinDoorType.CENTER;
     @Unique private TextFieldWidgetExtension yte$speedField;
     @Unique private TextFieldWidgetExtension yte$accelerationField;
     @Unique private TextFieldWidgetExtension yte$downSpeedField;
@@ -214,6 +218,12 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
         yte$arrivalLanternTriggerMode = config == null
                 ? LiftArrivalLanternTriggerMode.DECELERATION : config.getArrivalLanternTriggerMode();
         yte$serviceMode = config == null ? LiftServiceMode.NORMAL : config.getServiceMode();
+        yte$cabinDoorType = yte$lastSentCabinDoorType = config == null ? LiftCabinDoorType.CENTER : config.getCabinDoorType();
+        yte$cabinDoorTypeButton = new ButtonWidgetExtension(0, 0, 0, IGui.SQUARE_SIZE,
+                TextHelper.literal(""), button -> {
+                    yte$cabinDoorType = yte$cabinDoorType.next();
+                    yte$updateModeWidgets();
+                });
         yte$liftNumber = config == null ? "" : config.getLiftNumber();
         final double currentAdoDistance = config != null ? config.getAdoDistance() : YteLiftConfig.DEFAULT_ADO_DISTANCE;
         final double currentLevellingDistance = config != null ? config.getLevellingDistance() : YteLiftConfig.DEFAULT_LEVELLING_DISTANCE;
@@ -337,6 +347,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
         addChild(new ClickableWidget(yte$floorCancelModeButton));
         addChild(new ClickableWidget(yte$arrivalLanternTriggerModeButton));
         addChild(new ClickableWidget(yte$serviceModeButton));
+        addChild(new ClickableWidget(yte$cabinDoorTypeButton));
         addChild(new ClickableWidget(yte$sliderSpeed));
         addChild(new ClickableWidget(yte$sliderAcceleration));
         addChild(new ClickableWidget(yte$sliderDownSpeed));
@@ -474,6 +485,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
                 yte$positionFullWidth(yte$floorCancelModeButton, 3);
                 yte$positionFullWidth(yte$arrivalLanternTriggerModeButton, 4);
                 yte$positionFullWidth(yte$serviceModeButton, 5);
+                yte$positionFullWidth(yte$cabinDoorTypeButton, 6);
                 break;
             default:
                 break;
@@ -504,7 +516,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
             case TAB_LEVEL:
                 return 8;
             case TAB_DOOR:
-                return 5;
+                return 6;
             default:
                 return 1;
         }
@@ -666,6 +678,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
                 || upAccel != yte$lastSentAccel || downAccel != yte$lastSentDownAccel
                 || yte$directionParametersLinked != yte$lastSentDirectionParametersLinked
                 || yte$motionProfile != yte$lastSentMotionProfile
+                || yte$cabinDoorType != yte$lastSentCabinDoorType
                 || adoDistance != yte$lastSentAdoDistance || levellingDistance != yte$lastSentLevellingDistance
                 || doorOpenDelaySeconds != yte$lastSentDoorOpenDelaySeconds
                 || levellingSpeed != yte$lastSentLevellingSpeed
@@ -681,6 +694,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
             yte$lastSentDownAccel = downAccel;
             yte$lastSentDirectionParametersLinked = yte$directionParametersLinked;
             yte$lastSentMotionProfile = yte$motionProfile;
+            yte$lastSentCabinDoorType = yte$cabinDoorType;
             yte$lastSentAdoDistance = adoDistance;
             yte$lastSentDoorOpenDelaySeconds = doorOpenDelaySeconds;
             yte$doorOpenDelaySliderAnchor = yte$sliderDoorOpenDelay.getIntValue();
@@ -700,6 +714,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
                     yte$doorHoldEnabled, yte$doorButtonLightMode, yte$floorCancelMode, false,
                     yte$arrivalLanternTriggerMode, yte$serviceMode, liftNumber);
             config.setDoorOpenDelaySeconds(doorOpenDelaySeconds);
+            config.setCabinDoorType(yte$cabinDoorType);
             YteLiftConfigStore.put(config);
 
             final YteUpdateDataRequest request = new YteUpdateDataRequest(
@@ -947,6 +962,8 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
         yte$floorCancelModeButton.setVisibleMapped(doorTab);
         yte$arrivalLanternTriggerModeButton.setVisibleMapped(doorTab);
         yte$serviceModeButton.setVisibleMapped(doorTab);
+        yte$cabinDoorTypeButton.setVisibleMapped(doorTab);
+        yte$cabinDoorTypeButton.setMessage2(new Text(TextHelper.translatable(yte$cabinDoorType.getTranslationKey()).data));
 
         // 运行参数：滑块/文本框
         yte$sliderSpeed.setVisibleMapped(motionTab && !yte$professionalMode);

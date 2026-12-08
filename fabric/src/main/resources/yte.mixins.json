@@ -21,6 +21,8 @@
     "MixinRenderLiftButtons",
     "MixinRenderLiftPanel",
     "MixinRenderLifts",
+    "MixinLiftCabinDoorModel",
+    "MixinLiftCabinDoorParts",
     "MixinLiftDoorBlockEntity",
     "MixinLiftSelectionScreen",
     "MixinLiftCustomizationScreen"

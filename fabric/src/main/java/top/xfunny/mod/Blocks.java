@@ -371,6 +371,10 @@ public class Blocks {
     public static final BlockRegistryObject MITSUBISHI_NEXWAY_DOOR_1;
     public static final BlockRegistryObject OTIS_E411_US_DOOR_1;
     public static final BlockRegistryObject SCHINDLER_QKS9_DOOR_1;
+    public static final BlockRegistryObject LIFT_DOOR_SIDE_TELESCOPIC_EVEN;
+    public static final BlockRegistryObject LIFT_DOOR_SIDE_TELESCOPIC_ODD;
+    public static final BlockRegistryObject LIFT_DOOR_CENTER_TELESCOPIC_EVEN;
+    public static final BlockRegistryObject LIFT_DOOR_CENTER_TELESCOPIC_ODD;
 
     static {
 
@@ -407,6 +411,10 @@ public class Blocks {
         MITSUBISHI_NEXWAY_DOOR_1 = Init.REGISTRY.registerBlock(new Identifier(Init.MOD_ID, "mitsubishi_nexway_door_1"), () -> new Block(new MitsubishiNexWayDoor1()));
         OTIS_E411_US_DOOR_1 = Init.REGISTRY.registerBlock(new Identifier(Init.MOD_ID, "otis_e411_us_door_1"), () -> new Block(new OtisE411USDoor1()));
         SCHINDLER_QKS9_DOOR_1 = Init.REGISTRY.registerBlock(new Identifier(Init.MOD_ID, "schindler_qks9_door_1"), () -> new Block(new SchindlerQKS9Door1()));
+        LIFT_DOOR_SIDE_TELESCOPIC_EVEN = Init.REGISTRY.registerBlock(new Identifier(Init.MOD_ID, "lift_door_side_telescopic_even"), () -> new Block(new TelescopicLiftDoor(false)));
+        LIFT_DOOR_SIDE_TELESCOPIC_ODD = Init.REGISTRY.registerBlock(new Identifier(Init.MOD_ID, "lift_door_side_telescopic_odd"), () -> new Block(new TelescopicLiftDoor.Odd(false)));
+        LIFT_DOOR_CENTER_TELESCOPIC_EVEN = Init.REGISTRY.registerBlock(new Identifier(Init.MOD_ID, "lift_door_center_telescopic_even"), () -> new Block(new TelescopicLiftDoor(true)));
+        LIFT_DOOR_CENTER_TELESCOPIC_ODD = Init.REGISTRY.registerBlock(new Identifier(Init.MOD_ID, "lift_door_center_telescopic_odd"), () -> new Block(new TelescopicLiftDoor.Odd(true)));
     }
 
     public static void init() {

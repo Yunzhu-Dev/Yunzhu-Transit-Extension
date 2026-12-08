@@ -13,6 +13,9 @@ import org.mtr.mapping.holder.World;
 import org.mtr.mod.Items;
 import org.mtr.mod.client.MinecraftClientData;
 import org.mtr.mod.model.ModelSmallCube;
+import org.mtr.mod.model.ModelLift1;
+import org.mtr.libraries.com.logisticscraft.occlusionculling.util.Vec3d;
+import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.mtr.mod.render.RenderLifts;
 import org.mtr.mod.render.StoredMatrixTransformations;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,6 +25,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import top.xfunny.mod.block.LiftTrackMagneticVane;
+import top.xfunny.mod.lift.LiftDoorAnimation;
+import top.xfunny.mod.client.render.LiftCabinDoorModel;
+import top.xfunny.mod.config.YteLiftConfigStore;
 import top.xfunny.mod.util.ClientGetLiftDetails;
 
 @Mixin(value = RenderLifts.class, remap = false)
@@ -30,6 +36,25 @@ public abstract class MixinRenderLifts {
     @Unique
     private static final ModelSmallCube YTE_MAGNETIC_VANE_MARKER = new ModelSmallCube(
             new Identifier("textures/block/lapis_block.png"));
+
+    // Both hall-door updates consume travel in blocks, while the cabin model
+    // divides it by 0.75 again. Map all four reads together so both doors use
+    // the complete logical timeline, without changing Lift.getDoorValue().
+    @Redirect(method = "lambda$render$6", at = @At(value = "INVOKE",
+            target = "Lorg/mtr/core/data/Lift;getDoorValue()F"), require = 4, allow = 4)
+    private static float yte$smoothDoorTravel(Lift lift) {
+        return LiftDoorAnimation.travel(lift.getDoorValue());
+    }
+
+    @Redirect(method = "lambda$render$6", at = @At(value = "NEW", target = "(IIIZ)Lorg/mtr/mod/model/ModelLift1;"))
+    private static ModelLift1 yte$setCabinDoorType(int height, int width, int depth, boolean doubleSided,
+            boolean debug, ClientWorld world, ObjectArrayList<?> tasks, Vec3d cullingCamera,
+            Vector3d camera, boolean riding, ClientPlayerEntity player, long elapsed,
+            MinecraftClientData.LiftWrapper wrapper) {
+        final ModelLift1 model = new ModelLift1(height, width, depth, doubleSided);
+        ((LiftCabinDoorModel)(Object)model).yte$setDoorType(YteLiftConfigStore.getCabinDoorType(wrapper.getLift().getId()));
+        return model;
+    }
 
     // Car and hall-button displays share this live-floor entry point. Keep
     // getLiftDetails itself unchanged: panels and lanterns also query real floors.

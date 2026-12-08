@@ -19,6 +19,10 @@ public class Items {
     public static final ItemRegistryObject MITSUBISHI_NEXWAY_DOOR_1;
     public static final ItemRegistryObject OTIS_E411_US_DOOR_1;
     public static final ItemRegistryObject SCHINDLER_QKS9_DOOR_1;
+    public static final ItemRegistryObject LIFT_DOOR_SIDE_TELESCOPIC_EVEN;
+    public static final ItemRegistryObject LIFT_DOOR_SIDE_TELESCOPIC_ODD;
+    public static final ItemRegistryObject LIFT_DOOR_CENTER_TELESCOPIC_EVEN;
+    public static final ItemRegistryObject LIFT_DOOR_CENTER_TELESCOPIC_ODD;
 
 
     static {
@@ -36,6 +40,15 @@ public class Items {
         MITSUBISHI_NEXWAY_DOOR_1 = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "mitsubishi_nexway_door_1"), itemSettings -> new Item(new ItemPSDAPGBase(ItemPSDAPGBase.EnumPSDAPGItem.PSD_APG_DOOR, ItemPSDAPGBase.EnumPSDAPGType.MITSUBISHI_NEXWAY_DOOR_1, itemSettings)), CreativeModeTabs.YTE_LIFT_DOORS);
         OTIS_E411_US_DOOR_1 = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "otis_e411_us_door_1"), itemSettings -> new Item(new ItemPSDAPGBase(ItemPSDAPGBase.EnumPSDAPGItem.PSD_APG_DOOR, ItemPSDAPGBase.EnumPSDAPGType.OTIS_E411_US_DOOR_1, itemSettings)), CreativeModeTabs.YTE_LIFT_DOORS);
         SCHINDLER_QKS9_DOOR_1 = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "schindler_qks9_door_1"), itemSettings -> new Item(new ItemPSDAPGBase(ItemPSDAPGBase.EnumPSDAPGItem.PSD_APG_DOOR, ItemPSDAPGBase.EnumPSDAPGType.SCHINDLER_QKS9_DOOR_1, itemSettings)), CreativeModeTabs.YTE_LIFT_DOORS);
+        LIFT_DOOR_SIDE_TELESCOPIC_EVEN = registerTelescopic("lift_door_side_telescopic_even", ItemPSDAPGBase.EnumPSDAPGType.LIFT_DOOR_SIDE_TELESCOPIC_EVEN);
+        LIFT_DOOR_SIDE_TELESCOPIC_ODD = registerTelescopic("lift_door_side_telescopic_odd", ItemPSDAPGBase.EnumPSDAPGType.LIFT_DOOR_SIDE_TELESCOPIC_ODD);
+        LIFT_DOOR_CENTER_TELESCOPIC_EVEN = registerTelescopic("lift_door_center_telescopic_even", ItemPSDAPGBase.EnumPSDAPGType.LIFT_DOOR_CENTER_TELESCOPIC_EVEN);
+        LIFT_DOOR_CENTER_TELESCOPIC_ODD = registerTelescopic("lift_door_center_telescopic_odd", ItemPSDAPGBase.EnumPSDAPGType.LIFT_DOOR_CENTER_TELESCOPIC_ODD);
+    }
+
+    private static ItemRegistryObject registerTelescopic(String id, ItemPSDAPGBase.EnumPSDAPGType type) {
+        return Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, id), settings -> new Item(
+                new ItemPSDAPGBase(ItemPSDAPGBase.EnumPSDAPGItem.PSD_APG_DOOR, type, settings)), CreativeModeTabs.YTE_LIFT_DOORS);
     }
 
     public static void init() {

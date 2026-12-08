@@ -14,6 +14,7 @@ loom {
 }
 
 dependencies {
+    testCompileOnly "com.google.code.findbugs:jsr305:3.0.2"
     minecraft "com.mojang:minecraft:${minecraftVersion}"
     mappings "net.fabricmc:yarn:${buildTools.getYarnVersion()}:v2"
     modImplementation "net.fabricmc:fabric-loader:${buildTools.getFabricVersion()}"
@@ -64,6 +65,27 @@ tasks.withType(JavaCompile) {
     options.encoding = 'UTF-8'
 }
 
+
+tasks.register("checkLiftDoorAnimation", JavaExec) {
+    group = "verification"
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass.set("top.xfunny.mod.lift.LiftDoorAnimationCheck")
+}
+
+tasks.register("checkLiftCabinDoorTypes", JavaExec) {
+    group = "verification"
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass.set("top.xfunny.mod.lift.LiftCabinDoorTypeCheck")
+}
+
+tasks.register("checkTelescopicHallDoorDepth", JavaExec) {
+    group = "verification"
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass.set("top.xfunny.mod.client.render.TelescopicHallDoorDepthCheck")
+}
 
 build {
     doLast {
