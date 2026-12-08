@@ -18,11 +18,11 @@ public enum DisplayDirectionMode implements DisplayDirectionPolicy {
             return state.isMoving() ? state.getMovementDirection() : LiftDirection.NONE;
         }
     },
-    /** Extinguish as soon as the car starts decelerating. */
+    /** Show the movement direction from departure until the first deceleration. */
     OFF_WHEN_BRAKING {
         @Override
         public LiftDirection getDirection(LiftDisplayState state) {
-            return state.isMoving() && !state.isDecelerating()
+            return state.isMoving() && !state.hasStartedBraking()
                     ? state.getMovementDirection()
                     : LiftDirection.NONE;
         }

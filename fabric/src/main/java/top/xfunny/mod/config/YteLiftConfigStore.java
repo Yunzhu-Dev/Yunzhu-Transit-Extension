@@ -2,6 +2,7 @@ package top.xfunny.mod.config;
 
 import top.xfunny.core.data.YteLiftConfig;
 import top.xfunny.mod.lift.LiftArrivalLanternTriggerMode;
+import top.xfunny.mod.lift.LiftArrowMode;
 import top.xfunny.mod.lift.LiftDoorButtonLightMode;
 import top.xfunny.mod.lift.LiftFloorCancelMode;
 import top.xfunny.mod.lift.LiftMotionProfile;
@@ -25,6 +26,7 @@ public final class YteLiftConfigStore {
     private static final Map<Long, Double> levellingDistanceMap = new ConcurrentHashMap<>();
     private static final Map<Long, Double> levellingSpeedMap = new ConcurrentHashMap<>();
     private static final Map<Long, LiftMotionProfile> motionProfileMap = new ConcurrentHashMap<>();
+    private static final Map<Long, LiftArrowMode> arrowModeMap = new ConcurrentHashMap<>();
     private static final Map<Long, Boolean> doorHoldEnabledMap = new ConcurrentHashMap<>();
     private static final Map<Long, LiftDoorButtonLightMode> doorButtonLightModeMap = new ConcurrentHashMap<>();
     private static final Map<Long, LiftFloorCancelMode> floorCancelModeMap = new ConcurrentHashMap<>();
@@ -49,6 +51,7 @@ public final class YteLiftConfigStore {
                 config.getDoorButtonLightMode(), config.getFloorCancelMode(), config.isFloorCancelWhileMovingAllowed(),
                 config.getArrivalLanternTriggerMode(), config.getServiceMode());
         doorOpenDelaySecondsMap.put(liftId, config.getDoorOpenDelaySeconds());
+        arrowModeMap.put(liftId, config.getArrowMode());
         setLiftNumber(liftId, config.getLiftNumber());
     }
 
@@ -145,6 +148,10 @@ public final class YteLiftConfigStore {
         return motionProfileMap.getOrDefault(liftId, LiftMotionProfile.STANDARD);
     }
 
+    public static LiftArrowMode getArrowMode(long liftId) {
+        return arrowModeMap.getOrDefault(liftId, LiftArrowMode.STANDARD);
+    }
+
     public static boolean isDoorHoldEnabled(long liftId) {
         return doorHoldEnabledMap.getOrDefault(liftId, false);
     }
@@ -195,6 +202,7 @@ public final class YteLiftConfigStore {
         levellingDistanceMap.remove(liftId);
         levellingSpeedMap.remove(liftId);
         motionProfileMap.remove(liftId);
+        arrowModeMap.remove(liftId);
         doorHoldEnabledMap.remove(liftId);
         doorButtonLightModeMap.remove(liftId);
         floorCancelModeMap.remove(liftId);
@@ -214,6 +222,7 @@ public final class YteLiftConfigStore {
         levellingDistanceMap.clear();
         levellingSpeedMap.clear();
         motionProfileMap.clear();
+        arrowModeMap.clear();
         doorHoldEnabledMap.clear();
         doorButtonLightModeMap.clear();
         floorCancelModeMap.clear();

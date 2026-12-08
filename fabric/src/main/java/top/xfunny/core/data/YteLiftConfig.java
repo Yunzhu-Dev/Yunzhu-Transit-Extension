@@ -3,13 +3,13 @@ package top.xfunny.core.data;
 import org.mtr.core.serializer.ReaderBase;
 import top.xfunny.core.generated.data.YteLiftConfigSchema;
 import top.xfunny.mod.lift.LiftArrivalLanternTriggerMode;
+import top.xfunny.mod.lift.LiftArrowMode;
 import top.xfunny.mod.lift.LiftDoorButtonLightMode;
 import top.xfunny.mod.lift.LiftFloorCancelMode;
 import top.xfunny.mod.lift.LiftMotionProfile;
 import top.xfunny.mod.lift.LiftServiceMode;
 
 public class YteLiftConfig extends YteLiftConfigSchema {
-
     public YteLiftConfig(long liftId) {
         super(liftId, DEFAULT_SPEED, DEFAULT_ACCELERATION, DEFAULT_ADO_DISTANCE, DEFAULT_LEVELLING_DISTANCE, DEFAULT_LEVELLING_SPEED);
     }
@@ -96,7 +96,11 @@ public class YteLiftConfig extends YteLiftConfigSchema {
 
     public LiftMotionProfile getMotionProfile() { return LiftMotionProfile.fromSerializedName(motionProfile); }
 
+    public LiftArrowMode getArrowMode() { return LiftArrowMode.fromSerializedName(arrowMode); }
+
     public double getAdoDistance() { return adoDistance; }
+
+
 
     public double getDoorOpenDelaySeconds() { return doorOpenDelaySeconds; }
 
@@ -137,6 +141,10 @@ public class YteLiftConfig extends YteLiftConfigSchema {
     public void setAdoDistance(double adoDistance) { this.adoDistance = clamp(adoDistance, MIN_ADO_DISTANCE, MAX_ADO_DISTANCE); }
 
     public void setDoorOpenDelaySeconds(double seconds) { doorOpenDelaySeconds = validateDoorOpenDelay(seconds); }
+
+    public void setArrowMode(LiftArrowMode arrowMode) {
+        this.arrowMode = arrowMode.name();
+    }
 
     public void setLevellingDistance(double levellingDistance) { this.levellingDistance = clamp(levellingDistance, MIN_LEVELLING_DISTANCE, MAX_LEVELLING_DISTANCE); }
 

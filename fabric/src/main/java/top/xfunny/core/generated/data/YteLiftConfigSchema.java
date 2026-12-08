@@ -13,6 +13,7 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
     protected double downAcceleration;
     protected boolean directionParametersLinked;
     protected String motionProfile;
+    protected String arrowMode = "STANDARD";
     protected double adoDistance;
     protected double doorOpenDelaySeconds;
     protected double levellingDistance;
@@ -32,6 +33,8 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
     private static final String KEY_DOWN_ACCELERATION = "down_acceleration";
     private static final String KEY_DIRECTION_PARAMETERS_LINKED = "direction_parameters_linked";
     private static final String KEY_MOTION_PROFILE = "motion_profile";
+    private static final String KEY_ARROW_MODE = "arrow_mode";
+    private static final String KEY_LEGACY_ARROW_OFF_WHEN_BRAKING = "arrow_off_when_braking";
     private static final String KEY_ADO_DISTANCE = "ado_distance";
     private static final String KEY_DOOR_OPEN_DELAY_SECONDS = "door_open_delay_seconds";
     private static final String KEY_DOOR_OPEN_DELAY_STEPS = "door_open_delay_steps";
@@ -169,6 +172,9 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
         downAcceleration = readerBase.getDouble(KEY_DOWN_ACCELERATION, acceleration);
         directionParametersLinked = readerBase.getBoolean(KEY_DIRECTION_PARAMETERS_LINKED, true);
         motionProfile = readerBase.getString(KEY_MOTION_PROFILE, DEFAULT_MOTION_PROFILE);
+        final String legacyArrowMode = readerBase.getBoolean(KEY_LEGACY_ARROW_OFF_WHEN_BRAKING, false)
+                ? "OFF_WHEN_BRAKING" : "STANDARD";
+        arrowMode = readerBase.getString(KEY_ARROW_MODE, legacyArrowMode);
         readerBase.unpackDouble(KEY_ADO_DISTANCE, value -> adoDistance = value);
         final double legacyDelay = Math.max(0, readerBase.getInt(KEY_DOOR_OPEN_DELAY_STEPS, 0))
                 * (double) DOOR_OPEN_DELAY_STEP_MILLIS / 1000;
@@ -194,6 +200,7 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
         writerBase.writeDouble(KEY_DOWN_ACCELERATION, downAcceleration);
         writerBase.writeBoolean(KEY_DIRECTION_PARAMETERS_LINKED, directionParametersLinked);
         writerBase.writeString(KEY_MOTION_PROFILE, motionProfile);
+        writerBase.writeString(KEY_ARROW_MODE, arrowMode);
         writerBase.writeDouble(KEY_ADO_DISTANCE, adoDistance);
         writerBase.writeDouble(KEY_DOOR_OPEN_DELAY_SECONDS, doorOpenDelaySeconds);
         writerBase.writeDouble(KEY_LEVELLING_DISTANCE, levellingDistance);

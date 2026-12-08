@@ -22,7 +22,6 @@ import top.xfunny.mod.lift.LiftDisplayDirection;
 import top.xfunny.mod.lift.LiftDisplayDirectionState;
 import top.xfunny.mod.lift.LiftDoorControlState;
 import top.xfunny.mod.lift.LiftFloorCancelState;
-import top.xfunny.mod.lift.DisplayDirectionMode;
 import top.xfunny.mod.lift.LiftDisplayState;
 import top.xfunny.mod.lift.LiftMotionProfile;
 import top.xfunny.mod.lift.LiftServiceMode;
@@ -181,17 +180,15 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
     }
 
     /**
-     * Keep dispatching on MTR's original server-side direction while exposing a
-     * persistent, elevator-style travel direction to every client display.
+     * Use the configured arrow policy for the direction read by client displays.
      */
     @Inject(method = "getDirection", at = @At("HEAD"), cancellable = true)
     private void yte$getDisplayDirection(CallbackInfoReturnable<LiftDirection> cir) {
         if (isClientside()) {
-            final LiftServiceMode serviceMode = YteLiftConfigStore.getServiceMode(
-                    ((Lift) (Object) this).getId());
-            cir.setReturnValue(yte$getDisplayDirection(serviceMode.acceptsHallCalls()
-                    ? DisplayDirectionMode.LATCH_UNTIL_DOOR_CLOSE
-                    : DisplayDirectionMode.INDEPENDENT));
+            final long liftId = ((Lift) (Object) this).getId();
+            final LiftServiceMode serviceMode = YteLiftConfigStore.getServiceMode(liftId);
+            cir.setReturnValue(yte$getDisplayDirection(
+                    serviceMode.getEffectiveArrowMode(YteLiftConfigStore.getArrowMode(liftId)).getDirectionMode()));
         }
     }
 
