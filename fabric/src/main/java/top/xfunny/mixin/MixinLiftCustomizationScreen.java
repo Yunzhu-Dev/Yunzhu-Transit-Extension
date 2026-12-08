@@ -588,14 +588,12 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
                                 Double.toString(doorOpenDelaySeconds)), 0,
                         yte$contentY(3) + IGui.TEXT_PADDING,
                         yte$sliderDoorOpenDelay.active ? IGui.ARGB_WHITE : 0xFFAAAAAA, false, GraphicsHolder.getDefaultLight());
-                /* Reverse levelling temporarily disabled.
-                if (yte$motionProfile == LiftMotionProfile.REVERSE_LEVELLING) {
+                                if (yte$motionProfile == LiftMotionProfile.REVERSE_LEVELLING) {
                     yte$drawModeLabel(graphicsHolder, "gui.yte.lift_overshoot_distance", "gui.yte.lift_overshoot_distance_value", values[5], 5);
                 } else {
                     yte$drawModeLabel(graphicsHolder, "gui.yte.lift_levelling_distance", "gui.yte.lift_levelling_distance_value", values[5], 5);
                 }
-                */
-                yte$drawModeLabel(graphicsHolder, "gui.yte.lift_levelling_distance", "gui.yte.lift_levelling_distance_value", values[5], 5);
+
                 yte$drawModeLabel(graphicsHolder, "gui.yte.lift_levelling_speed", "gui.yte.lift_levelling_speed_value", values[6], 7);
                 break;
             case TAB_DOOR:

@@ -75,6 +75,31 @@ public enum LiftMotionProfile {
                     : Math.max(context.absoluteSpeed - decelerationSpeedChange, targetSpeed);
             return new MotionResult(adjustedSpeed * context.direction, false);
         }
+    },
+    REVERSE_LEVELLING("gui.yte.lift_motion_profile_reverse_levelling") {
+        @Override
+        public MotionResult calculate(MotionContext context) {
+            final double speedTowardsTarget = context.signedSpeed * context.direction;
+            if (speedTowardsTarget < 0) {
+                final double speedChange = context.acceleration * context.millisElapsed;
+                return new MotionResult(Math.min(speedTowardsTarget + speedChange, 0) * context.direction, false);
+            }
+            if (!context.fineLevelling) {
+                // The coarse stop is the overshoot point itself. TWO_STAGE
+                // subtracts levellingDistance when locating its coarse stop.
+                return TWO_STAGE.calculate(new MotionContext(context.signedSpeed, context.maximumSpeed,
+                        context.acceleration, context.distanceToTarget + context.levellingDistance,
+                        context.levellingDistance, context.levellingSpeed, context.direction,
+                        context.millisElapsed, false));
+            }
+            // Start from zero, including levelling speeds below the coarse-stop
+            // speed. Use the same ramp duration as two-stage fine levelling.
+            final MotionResult result = STANDARD.calculate(context);
+            final double fineAcceleration = Math.min(context.acceleration,
+                    context.maximumSpeed / TWO_STAGE_FINE_ACCELERATION_TIME);
+            final double rampSpeed = context.absoluteSpeed + fineAcceleration * context.millisElapsed;
+            return new MotionResult(Math.min(Math.abs(result.speed), rampSpeed) * context.direction, false);
+        }
     };
 
     /** Internal units are blocks per millisecond. */

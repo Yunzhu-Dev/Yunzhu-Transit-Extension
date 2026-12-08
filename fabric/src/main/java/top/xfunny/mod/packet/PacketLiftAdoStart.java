@@ -1,6 +1,7 @@
 package top.xfunny.mod.packet;
 
 import org.mtr.core.data.Lift;
+import org.mtr.core.data.Vehicle;
 import org.mtr.mapping.registry.PacketHandler;
 import org.mtr.mapping.tool.PacketBufferReceiver;
 import org.mtr.mapping.tool.PacketBufferSender;
@@ -32,7 +33,13 @@ public final class PacketLiftAdoStart extends PacketHandler {
     public void runClient() {
         final Lift lift = MinecraftClientData.getLift(liftId);
         if (lift != null) {
-            ((MixinLiftSchema) lift).setStoppingCoolDown(stoppingCoolDown);
+            final MixinLiftSchema schema = (MixinLiftSchema) lift;
+            final long fullOpenCoolDown = Vehicle.DOOR_MOVE_TIME / 2 + 2500;
+            // A regular snapshot may have already started this opening cycle.
+            // Receiving its ADO event afterwards must not restart the doors.
+            if (schema.getStoppingCoolDown() < fullOpenCoolDown) {
+                schema.setStoppingCoolDown(stoppingCoolDown);
+            }
         }
     }
 }

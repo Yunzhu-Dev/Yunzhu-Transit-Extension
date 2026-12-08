@@ -1,5 +1,9 @@
 package top.xfunny.mixin;
 
+import org.mtr.core.generated.data.LiftSchema;
+import org.mtr.core.serializer.WriterBase;
+import top.xfunny.core.data.YteLiftConfig;
+
 import org.mtr.core.data.*;
 import org.mtr.core.data.Lift;
 // import org.mtr.core.generated.data.LiftSchema;
@@ -28,7 +32,7 @@ import top.xfunny.mod.lift.LiftMotionProfile;
 import top.xfunny.mod.lift.LiftServiceMode;
 
 @Mixin(value = Lift.class, remap = false)
-public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSchema, MixinLiftFields, MixinNameColorDataBaseSchema, LiftDisplayDirection {
+public abstract class MixinLift extends LiftSchema implements MixinLiftSchema, MixinLiftFields, MixinNameColorDataBaseSchema, LiftDisplayDirection {
 
     @Unique
     private static final long YTE_LIFT_STOPPING_TIME = Vehicle.DOOR_MOVE_TIME + 2500;
@@ -61,8 +65,7 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
     @Unique
     private long yte$twoStageCoarseHoldRemaining;
 
-    /* Reverse levelling temporarily disabled.
-    @Unique
+        @Unique
     private int yte$reverseApproachDirection;
 
     @Unique
@@ -70,7 +73,6 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
 
     @Unique
     private boolean yte$reverseReturning;
-    */
     @Unique
     private long yte$doorCoolDownBeforeUpdate;
 
@@ -85,8 +87,7 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
     @Unique
     private LiftServiceMode yte$lastServiceMode;
 
-    /* Reverse levelling temporarily disabled.
-    protected MixinLift(TransportMode transportMode, Data data) {
+        protected MixinLift(TransportMode transportMode, Data data) {
         super(transportMode, data);
     }
 
@@ -138,7 +139,6 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
             writer.writeBoolean("yteReverseReturning", yte$reverseReturning);
         }
     }
-    */
     @Inject(method = "updateData", at = @At("TAIL"))
     private void yte$restoreDoorAnimation(ReaderBase reader, CallbackInfo ci) {
         // ADO events and regular snapshots travel independently. Once opening
@@ -148,14 +148,12 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
                 && (getStoppingCoolDown() >= YTE_DOOR_FULL_OPEN_COOL_DOWN || getStoppingCoolDown() <= 1)) {
             setStoppingCoolDown(yte$doorCoolDownBeforeUpdate);
         }
-        /* Reverse levelling temporarily disabled.
-        yte$reverseApproachDirection = reader.getInt("yteReverseApproachDirection", 0);
+                yte$reverseApproachDirection = reader.getInt("yteReverseApproachDirection", 0);
         yte$reverseReturning = reader.getBoolean("yteReverseReturning", false);
         if (yte$reverseApproachDirection != 0) {
             yte$motionTargetFloor = reader.getInt("yteReverseTargetFloor", Integer.MIN_VALUE);
             yte$reverseTurnProgress = reader.getDouble("yteReverseTurnProgress", 0);
         }
-        */
     }
 
     @Inject(method = "pressButton", at = @At("HEAD"), cancellable = true)
@@ -290,8 +288,7 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
             }
         }
 
-        /* Reverse levelling temporarily disabled.
-        final int nextFloor = getInstructions().isEmpty() ? Integer.MIN_VALUE : getInstructions().get(0).getFloor();
+                final int nextFloor = getInstructions().isEmpty() ? Integer.MIN_VALUE : getInstructions().get(0).getFloor();
         if (yte$reverseApproachDirection != 0 && nextFloor != yte$motionTargetFloor) {
             yte$reverseApproachDirection = 0;
             yte$reverseReturning = false;
@@ -302,8 +299,6 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
         final boolean adoLevelling = getStoppingCoolDown() > 0 && !getInstructions().isEmpty()
                 && (getSpeed() != 0 || yte$reverseApproachDirection != 0
                 && getRailProgress() != invokeGetProgress(nextFloor));
-        */
-        final boolean adoLevelling = getStoppingCoolDown() > 0 && getSpeed() != 0 && !getInstructions().isEmpty();
 
         if (getStoppingCoolDown() > 0 && !adoLevelling) {
             setStoppingCoolDown(Math.max(getStoppingCoolDown() - millisElapsed, 0));
@@ -335,16 +330,12 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
                 }
                 final double distanceToTarget = Math.abs(nextInstructionProgress - getRailProgress());
                 final double direction = Math.signum(nextInstructionProgress - getRailProgress());
-                /* Reverse levelling temporarily disabled.
-                if (motionProfile == LiftMotionProfile.REVERSE_LEVELLING && yte$reverseApproachDirection == 0
+                                if (motionProfile == LiftMotionProfile.REVERSE_LEVELLING && yte$reverseApproachDirection == 0
                         && getStoppingCoolDown() == 0 && levellingDistance > 0 && levellingSpeed > 0 && direction != 0) {
-                    // Keep the turnaround on the target floor's side of the midpoint to the next floor.
-                    final long adjacentProgress = invokeGetProgress(nextInstructionFloor + (int) direction);
-                    final double clearance = adjacentProgress == nextInstructionProgress ? levellingDistance
-                            : Math.abs(adjacentProgress - nextInstructionProgress) / 2.0 - 0.000001;
-                    if (clearance > 0) {
+                    final double overshoot = yte$reverseOvershoot(nextInstructionFloor, (int) direction, levellingDistance);
+                    if (overshoot > 0) {
                         yte$reverseApproachDirection = (int) direction;
-                        yte$reverseTurnProgress = nextInstructionProgress + direction * Math.min(levellingDistance, clearance);
+                        yte$reverseTurnProgress = nextInstructionProgress + direction * overshoot;
                         setNeedsUpdate(true);
                     }
                 }
@@ -397,47 +388,12 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
                         yte$reverseReturning = true;
                         setNeedsUpdate(true);
                     } else if (!isClientside()) {
-                */
-                if (motionProfile == LiftMotionProfile.TWO_STAGE && yte$twoStageCoarseHoldRemaining > 0) {
-                    setSpeed(LiftMotionProfile.TWO_STAGE_COARSE_STOP_SPEED * direction);
-                    yte$twoStageCoarseHoldRemaining = Math.max(
-                            yte$twoStageCoarseHoldRemaining - millisElapsed, 0);
-                    if (yte$twoStageCoarseHoldRemaining == 0) {
-                        yte$twoStageFineLevelling = true;
-                    }
-                } else {
-                    final LiftMotionProfile.MotionResult motionResult = motionProfile.calculate(
-                            new LiftMotionProfile.MotionContext(getSpeed(), customMaxSpeed, customAccel, distanceToTarget,
-                                    levellingDistance, levellingSpeed, direction, millisElapsed,
-                                    yte$twoStageFineLevelling));
-                    setSpeed(motionResult.speed);
-                    if (motionProfile == LiftMotionProfile.TWO_STAGE && motionResult.enterFineLevelling) {
-                        yte$twoStageCoarseHoldRemaining = YTE_TWO_STAGE_COARSE_HOLD_TIME;
-                    }
-                }
-                if (motionProfile != LiftMotionProfile.TWO_STAGE) {
-                    yte$twoStageFineLevelling = false;
-                    yte$twoStageCoarseHoldRemaining = 0;
-                }
-
-                final double updatedMovementThisTick = Math.abs(getSpeed() * millisElapsed);
-                if (adoDistance > 0 && !isClientside() && !adoLevelling && getSpeed() != 0 && distanceToTarget <= adoDistance + updatedMovementThisTick) {
-                    setStoppingCoolDown(YTE_LIFT_STOPPING_TIME);
-                    Init.sendLiftAdoStart(id, YTE_LIFT_STOPPING_TIME);
-                }
-
-                if (Math.abs(getRailProgress() - nextInstructionProgress) <= Math.abs(getSpeed() * millisElapsed)) {
-                    setRailProgress(nextInstructionProgress);
-                    setSpeed(0);
-                    if (!isClientside()) {
                         getInstructions().remove(0);
                         yte$motionTargetFloor = Integer.MIN_VALUE;
                         yte$twoStageFineLevelling = false;
                         yte$twoStageCoarseHoldRemaining = 0;
-                        /* Reverse levelling temporarily disabled.
-                        yte$reverseApproachDirection = 0;
+                                                yte$reverseApproachDirection = 0;
                         yte$reverseReturning = false;
-                        */
                         if (getStoppingCoolDown() == 0) {
                             final long doorOpenDelay = adoDistance == 0 ? YteLiftConfigStore.getDoorOpenDelayMillis(id) : 0;
                             setStoppingCoolDown(YTE_LIFT_STOPPING_TIME + Math.min(doorOpenDelay, Long.MAX_VALUE - YTE_LIFT_STOPPING_TIME));
@@ -447,13 +403,10 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
                 }
             }
 
-            /* Reverse levelling temporarily disabled.
-            final double minimumProgress = Math.min(0, yte$reverseApproachDirection != 0 ? yte$reverseTurnProgress : getRailProgress());
+                        final double minimumProgress = Math.min(0, yte$reverseApproachDirection != 0 ? yte$reverseTurnProgress : getRailProgress());
             final double maximumProgress = Math.max(invokeGetProgress(Integer.MAX_VALUE),
                     yte$reverseApproachDirection != 0 ? yte$reverseTurnProgress : getRailProgress());
             setRailProgress(Utilities.clamp(getRailProgress() + getSpeed() * millisElapsed, minimumProgress, maximumProgress));
-            */
-            setRailProgress(Utilities.clamp(getRailProgress() + getSpeed() * millisElapsed, 0, invokeGetProgress(Integer.MAX_VALUE)));
         }
 
         if (isClientside()) {
@@ -472,6 +425,16 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
 
             setNeedsUpdate(false);
         }
+    }
+
+    @Unique
+    private double yte$reverseOvershoot(int floor, int direction, double levellingDistance) {
+        final long floorProgress = invokeGetProgress(floor);
+        final long adjacentProgress = invokeGetProgress(floor + direction);
+        // Keep the turnaround on the target floor's side of the midpoint to the next floor.
+        final double clearance = adjacentProgress == floorProgress ? levellingDistance
+                : Math.abs(adjacentProgress - floorProgress) / 2.0 - 0.000001;
+        return Math.max(0, Math.min(levellingDistance, clearance));
     }
 
     @Unique
@@ -620,12 +583,9 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
                     : difference < 0
                     ? LiftDirection.DOWN
                     : instruction.getDirection();
-            /* Reverse levelling temporarily disabled.
-            final LiftDirection approachDirection = yte$reverseApproachDirection == 0
+                        final LiftDirection approachDirection = yte$reverseApproachDirection == 0
                     ? movementDirection : LiftDirection.fromDifference(yte$reverseApproachDirection);
             plannedArrivalDirection = yte$getPlannedArrivalDirection(targetFloor, instruction, approachDirection);
-            */
-            plannedArrivalDirection = yte$getPlannedArrivalDirection(targetFloor, instruction, movementDirection);
         }
 
         for (LiftInstruction instruction : getInstructions()) {
@@ -795,11 +755,8 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
     @Unique
     private void yte$setDisplayDirectionFromNextInstruction(LiftDisplayDirectionState displayState) {
         final LiftInstruction instruction = getInstructions().get(0);
-        /* Reverse levelling temporarily disabled.
-        final double difference = yte$reverseApproachDirection != 0
+                final double difference = yte$reverseApproachDirection != 0
                 ? yte$reverseApproachDirection : invokeGetProgress(instruction.getFloor()) - getRailProgress();
-        */
-        final double difference = invokeGetProgress(instruction.getFloor()) - getRailProgress();
         displayState.direction = difference > 0 ? LiftDirection.UP
                 : difference < 0 ? LiftDirection.DOWN
                 : instruction.getDirection() != LiftDirection.NONE
