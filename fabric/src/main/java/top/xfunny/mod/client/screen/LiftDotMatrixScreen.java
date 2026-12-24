@@ -4,13 +4,12 @@ import org.mtr.core.data.Lift;
 import org.mtr.core.data.LiftFloor;
 import org.mtr.mapping.holder.*;
 import org.mtr.mapping.mapper.*;
-import org.mtr.mod.client.IDrawing;
 import top.xfunny.core.data.YteLiftConfig;
 import top.xfunny.core.operation.YteUpdateDataRequest;
 import top.xfunny.mixin.MixinLiftSchema;
 import top.xfunny.mod.client.InitClient;
 import top.xfunny.mod.client.YteMinecraftClientData;
-import top.xfunny.mod.client.screen.base.BaseScreen;
+import top.xfunny.mod.client.screen.base.BaseLiftEditorScreen;
 import top.xfunny.mod.config.YteLiftConfigStore;
 import top.xfunny.mod.lift.LiftDotMatrix;
 import top.xfunny.mod.lift.LiftDotFont;
@@ -21,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Edits a detached draft; Save applies all floors, Escape/Cancel discards them. */
-public final class LiftDotMatrixScreen extends BaseScreen {
+public final class LiftDotMatrixScreen extends BaseLiftEditorScreen {
     private final Lift lift;
     private final top.xfunny.mod.lift.LiftDotMatrixProfile profile;
     private final String fontModel;
@@ -79,20 +78,7 @@ public final class LiftDotMatrixScreen extends BaseScreen {
     }
 
     @Override
-    protected void init2() {
-        // 部分运行环境下反射清理控件会失败，先停用旧按钮，避免翻页或切换标签后仍响应点击。
-        for (final ButtonWidgetExtension button : buttons) {
-            button.active = false;
-            button.setVisibleMapped(false);
-        }
-        buttons.clear();
-        super.init2();
-        refreshControls();
-    }
-
-    // 两个标签页的按钮顺序一致。翻页时只更新已有控件，避免重复注册和旧楼层文字叠绘。
-    private void refreshControls() {
-        buttonActions.clear();
+    protected void layoutControls() {
         painting = false;
         cellSize = Math.max(3, Math.min(22, Math.min((getWidthMapped() - 32) / columns(),
                 (int) ((getHeightMapped() - (editingFont ? 136 + previewSpace() : 144)) * profile.pitchX / (profile.rows * (float) profile.pitchY)))));
@@ -134,26 +120,6 @@ public final class LiftDotMatrixScreen extends BaseScreen {
         if (editingFont || index < 0 || index >= floors.size()) return;
         selected = index;
         refreshControls();
-    }
-
-    private void configureButton(int x, int y, int width, String key, Runnable action, boolean enabled) {
-        configureButton(x, y, width, TextHelper.translatable(key), action, enabled);
-    }
-
-    private void configureButton(int x, int y, int width, MutableText text, Runnable action, boolean enabled) {
-        final int index = buttonActions.size();
-        buttonActions.add(action);
-        final ButtonWidgetExtension button;
-        if (index == buttons.size()) {
-            button = new ButtonWidgetExtension(x, y, width, 20, text, b -> buttonActions.get(index).run());
-            buttons.add(button);
-            addChild(new ClickableWidget(button));
-        } else {
-            button = buttons.get(index);
-            IDrawing.setPositionAndWidth(button, x, y, width);
-            button.setMessage2(Text.cast(text));
-        }
-        button.active = enabled;
     }
 
     private void save() {

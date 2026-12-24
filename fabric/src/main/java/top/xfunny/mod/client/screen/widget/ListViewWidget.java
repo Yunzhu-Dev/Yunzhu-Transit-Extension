@@ -15,9 +15,11 @@ public class ListViewWidget extends ClickableWidgetExtension {
     public static final int ENTRY_PADDING = 5;
     public static final int SCROLLBAR_WIDTH = 5;
     private final List<BaseListItem> entryList = new ArrayList<>();
+    private final List<MappedWidget> visibleWidgets = new ArrayList<>();
     protected double currentScroll = 0;
     private boolean scrollbarDragging = false;
     private double scrollbarDragOffset = 0;
+    private double wheelStep = 26;
     private int totalEntryHeight = 0;
 
     public ListViewWidget() {
@@ -54,6 +56,8 @@ public class ListViewWidget extends ClickableWidgetExtension {
 
     public void clear() {
         entryList.clear();
+        visibleWidgets.clear();
+        scrollbarDragging = false;
         totalEntryHeight = 0;
         setScroll(0);
     }
@@ -62,42 +66,56 @@ public class ListViewWidget extends ClickableWidgetExtension {
     public void render(@NotNull GraphicsHolder graphicsHolder, int mouseX, int mouseY, float tickDelta) {
         GuiHelper.drawRectangle(new GuiDrawing(graphicsHolder), getX2(), getY2(), width, height, 0x4C4C4C4C);
         // vanilla 无 scissor 映射，经 GuiHelper 裁剪列表内容区（含滚动条）
-        GuiHelper.enableScissor(graphicsHolder, getX2(), getY2(), getX2() + width, getY2() + height);
+        final boolean clipped = GuiHelper.tryEnableScissor(graphicsHolder, getX2(), getY2(), getX2() + width, getY2() + height);
         try {
-            renderContent(graphicsHolder, mouseX, mouseY, tickDelta);
+            renderContent(graphicsHolder, mouseX, mouseY, tickDelta, clipped);
             renderScrollBar(graphicsHolder, mouseX, mouseY, tickDelta);
         } finally {
-            GuiHelper.disableScissor(graphicsHolder);
+            if (clipped) GuiHelper.disableScissor(graphicsHolder);
         }
     }
 
-    public void renderContent(GraphicsHolder graphicsHolder, int mouseX, int mouseY, float tickDelta) {
+    private void renderContent(GraphicsHolder graphicsHolder, int mouseX, int mouseY, float tickDelta, boolean clipped) {
+        visibleWidgets.clear();
         GuiDrawing guiDrawing = new GuiDrawing(graphicsHolder);
         int incY = 0;
         int scrollbarWidth = scrollbarWidth();
         int listItemWidth = width - scrollbarWidth;
 
+        // 无裁剪时只画完整行。视口较小时将首行对齐顶部，避免滚动到两行之间出现空白。
+        int scroll = (int) currentScroll;
+        wheelStep = 26;
+        if (!clipped && totalEntryHeight > height && !entryList.isEmpty()) {
+            final int rowHeight = entryList.get(0).height;
+            if (rowHeight > 0 && height >= rowHeight && height < 2 * rowHeight) {
+                // 只能显示一行时仍需让滚动条的两个端点对应首行和末行。
+                wheelStep = (double) (totalEntryHeight - height) / (entryList.size() - 1);
+                scroll = (int) Math.round(currentScroll / wheelStep) * rowHeight;
+            }
+        }
         for (BaseListItem listItem : entryList) {
-            int entryY = getY2() + incY - (int) currentScroll;
-            // 只要 Item 和列表视口有交集就显示其控件，交给 scissor 裁切，而不是整颗消失
-            // TODO: GuiHelper 在 1.19.2 及更早可能无 scissor 并永久降级，此时半截 item 的控件会画出列表外；
-            //       需要暴露 GuiHelper.isScissorAvailable()，不可用时对内嵌控件回退到 fullyVisible 才渲染。
-            boolean partiallyVisible = entryY + listItem.height > getY2() && entryY < getY2() + height;
-            listItem.setWidgetVisible(partiallyVisible);
-            if (partiallyVisible) {
+            int entryY = getY2() + incY - scroll;
+            final boolean visible = clipped
+                    ? entryY + listItem.height > getY2() && entryY < getY2() + height
+                    : entryY >= getY2() && entryY + listItem.height <= getY2() + height;
+            listItem.setWidgetVisible(visible);
+            if (visible) {
                 listItem.positionChanged(getX2() + listItemWidth - ENTRY_PADDING, entryY);
+                if (listItem instanceof ContentItem) {
+                    final MappedWidget widget = ((ContentItem) listItem).widget;
+                    if (widget != null) visibleWidgets.add(widget);
+                }
                 listItem.draw(graphicsHolder, guiDrawing, getX2(), entryY, listItemWidth, listItem.height, mouseX, mouseY, true, tickDelta);
             }
             incY += listItem.height;
         }
     }
 
-    // TODO: 鼠标不在列表区域内时不应滚动。Screen 会向所有 child 广播滚轮事件，这里应加 isMouseOver2(mouseX, mouseY) 守卫。
     @Override
     public boolean mouseScrolled2(double mouseX, double mouseY, double amount) {
         double oldScroll = currentScroll;
-        if (contentOverflowed()) {
-            amount *= 26;
+        if (isMouseOver2(mouseX, mouseY) && contentOverflowed()) {
+            amount *= wheelStep;
             setScroll(oldScroll - amount);
         }
         return oldScroll != currentScroll;
@@ -112,17 +130,10 @@ public class ListViewWidget extends ClickableWidgetExtension {
             return true;
         }
 
-        // 内嵌控件不再作为 Screen child，由 ListViewWidget 手动分发点击
-        // TODO: 目前对 entryList 全量分发，依赖底层 mouseClicked2 自行检查 visible/active；
-        //       更稳的做法是与 renderContent 用同一套 entryY/partiallyVisible 计算，只分发给当前可见 item。
+        // 仅分发给上一帧实际绘制的控件，搜索重建列表时同步清空。
         if (isMouseOver2(mouseX, mouseY)) {
-            for (BaseListItem listItem : entryList) {
-                if (listItem instanceof ContentItem) {
-                    MappedWidget widget = ((ContentItem) listItem).widget;
-                    if (widget != null && widget.mouseClicked(mouseX, mouseY, button)) {
-                        return true;
-                    }
-                }
+            for (MappedWidget widget : visibleWidgets) {
+                if (widget.mouseClicked(mouseX, mouseY, button)) return true;
             }
         }
         return false;

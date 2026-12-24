@@ -10,7 +10,7 @@ import top.xfunny.mixin.MixinLiftSchema;
 import top.xfunny.mod.client.InitClient;
 import top.xfunny.mod.client.YteMinecraftClientData;
 import top.xfunny.mod.client.resource.OtisSegmentTemplate;
-import top.xfunny.mod.client.screen.base.BaseScreen;
+import top.xfunny.mod.client.screen.base.BaseLiftEditorScreen;
 import top.xfunny.mod.config.YteLiftConfigStore;
 import top.xfunny.mod.lift.OtisSegmentConfig;
 import top.xfunny.mod.lift.OtisSixteenSegment;
@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Detached floor and font drafts using the real sixteen font segment shapes. */
-public final class OtisSegmentScreen extends BaseScreen {
+public final class OtisSegmentScreen extends BaseLiftEditorScreen {
     private final Lift lift;
     private final List<LiftFloor> floors;
     private final Map<Character, Integer> glyphs;
@@ -66,49 +66,48 @@ public final class OtisSegmentScreen extends BaseScreen {
     }
 
     @Override
-    protected void init2() {
-        super.init2();
+    protected void layoutControls() {
         painting = false;
         double widthRatio = fontMode ? OtisSixteenSegment.WIDTH / OtisSixteenSegment.HEIGHT : OtisSegmentTemplate.pairWidth(1);
         diagramHeight = Math.max(16, Math.min(180, Math.min(getHeightMapped() - (fontMode ? 162 : 142),
                 (getWidthMapped() - 32) / widthRatio)));
         diagramX = (getWidthMapped() - diagramHeight * widthRatio) / 2;
         int left = getWidthMapped() / 2 - 140;
-        button(left, 20, 136, TextHelper.translatable("gui.yte.matrix_tab_floors"), () -> { fontMode = false; init2(); }, fontMode);
-        button(left + 144, 20, 136, TextHelper.translatable("gui.yte.segment_tab_font"), () -> { fontMode = true; init2(); }, !fontMode);
+        configureButton(left, 20, 136, TextHelper.translatable("gui.yte.matrix_tab_floors"), () -> { fontMode = false; refreshControls(); }, fontMode);
+        configureButton(left + 144, 20, 136, TextHelper.translatable("gui.yte.segment_tab_font"), () -> { fontMode = true; refreshControls(); }, !fontMode);
         if (fontMode) {
-            button(left, 44, 60, TextHelper.translatable("gui.yte.matrix_glyph_previous"), () -> {
-                glyphIndex = (glyphIndex + OtisSixteenSegment.CHARACTERS.length() - 1) % OtisSixteenSegment.CHARACTERS.length(); init2();
+            configureButton(left, 44, 60, TextHelper.translatable("gui.yte.matrix_glyph_previous"), () -> {
+                glyphIndex = (glyphIndex + OtisSixteenSegment.CHARACTERS.length() - 1) % OtisSixteenSegment.CHARACTERS.length(); refreshControls();
             }, true);
-            button(left + 220, 44, 60, TextHelper.translatable("gui.yte.matrix_glyph_next"), () -> {
-                glyphIndex = (glyphIndex + 1) % OtisSixteenSegment.CHARACTERS.length(); init2();
+            configureButton(left + 220, 44, 60, TextHelper.translatable("gui.yte.matrix_glyph_next"), () -> {
+                glyphIndex = (glyphIndex + 1) % OtisSixteenSegment.CHARACTERS.length(); refreshControls();
             }, true);
-            button(left + 64, 44, 152, TextHelper.translatable("gui.yte.segment_character", character()), () -> { }, false);
+            configureButton(left + 64, 44, 152, TextHelper.translatable("gui.yte.segment_character", character()), () -> { }, false);
         } else {
-            button(left, 44, 60, TextHelper.translatable("gui.yte.matrix_previous"), () -> { floorIndex--; init2(); }, floorIndex > 0);
-            button(left + 220, 44, 60, TextHelper.translatable("gui.yte.matrix_next"), () -> { floorIndex++; init2(); }, floorIndex + 1 < floors.size());
+            configureButton(left, 44, 60, TextHelper.translatable("gui.yte.matrix_previous"), () -> { selectFloor(floorIndex - 1); }, floorIndex > 0);
+            configureButton(left + 220, 44, 60, TextHelper.translatable("gui.yte.matrix_next"), () -> { selectFloor(floorIndex + 1); }, floorIndex + 1 < floors.size());
             String floor = floors.isEmpty() ? "-" : (floorIndex + 1) + "/" + floors.size() + "  " + label()
                     + (drawings.containsKey(key()) ? " *" : "");
-            button(left + 64, 44, 152, TextHelper.literal(floor), () ->
+            configureButton(left + 64, 44, 152, TextHelper.literal(floor), () ->
                     MinecraftClient.getInstance().openScreen(new Screen(new LiftFloorPickerScreen(floors, floorIndex,
                             index -> drawings.containsKey(org.mtr.mod.Init.positionToBlockPos(floors.get(index).getPosition()).asLong()),
                             index -> floorIndex = index, new Screen(this)))), !floors.isEmpty());
         }
         int y = diagramY + (int) diagramHeight + (fontMode ? 28 : 8);
-        button(left, y, 136, TextHelper.translatable(fontMode ? "gui.yte.segment_clear" : "gui.yte.matrix_clear"), () -> {
+        configureButton(left, y, 136, TextHelper.translatable(fontMode ? "gui.yte.segment_clear" : "gui.yte.matrix_clear"), () -> {
             if (fontMode) setMask(0, 0); else drawings.put(key(), new int[OtisSixteenSegment.SLOTS]);
         }, editable());
-        button(left + 144, y, 136, TextHelper.translatable(fontMode ? "gui.yte.matrix_glyph_reset" : "gui.yte.matrix_reset"), () -> {
+        configureButton(left + 144, y, 136, TextHelper.translatable(fontMode ? "gui.yte.matrix_glyph_reset" : "gui.yte.matrix_reset"), () -> {
             if (fontMode) glyphs.remove(character()); else drawings.remove(key());
         }, editable());
-        button(left, y + 26, 136, TextHelper.translatable(fontMode ? "gui.yte.matrix_font_apply" : "gui.yte.matrix_save"), this::save, editable());
-        button(left + 144, y + 26, 136, TextHelper.translatable("gui.yte.matrix_cancel"), this::onClose2, true);
+        configureButton(left, y + 26, 136, TextHelper.translatable(fontMode ? "gui.yte.matrix_font_apply" : "gui.yte.matrix_save"), this::save, editable());
+        configureButton(left + 144, y + 26, 136, TextHelper.translatable("gui.yte.matrix_cancel"), this::onClose2, true);
     }
 
-    private void button(int x, int y, int width, MutableText text, Runnable callback, boolean enabled) {
-        ButtonWidgetExtension button = new ButtonWidgetExtension(x, y, width, 20, text, ignored -> callback.run());
-        button.active = enabled;
-        addChild(new ClickableWidget(button));
+    private void selectFloor(int index) {
+        if (fontMode || index < 0 || index >= floors.size()) return;
+        floorIndex = index;
+        refreshControls();
     }
 
     private void setMask(int mask, int tube) {
