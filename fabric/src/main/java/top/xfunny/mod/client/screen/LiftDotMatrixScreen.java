@@ -4,6 +4,7 @@ import org.mtr.core.data.Lift;
 import org.mtr.core.data.LiftFloor;
 import org.mtr.mapping.holder.*;
 import org.mtr.mapping.mapper.*;
+import org.mtr.mod.client.IDrawing;
 import top.xfunny.core.data.YteLiftConfig;
 import top.xfunny.core.operation.YteUpdateDataRequest;
 import top.xfunny.mixin.MixinLiftSchema;
@@ -25,8 +26,10 @@ public final class LiftDotMatrixScreen extends BaseScreen {
     private final top.xfunny.mod.lift.LiftDotMatrixProfile profile;
     private final String fontModel;
     private final List<LiftFloor> floors;
+    private final List<ButtonWidgetExtension> buttons = new ArrayList<>();
     private final Map<Long, String> drawings;
     private final Map<String, String> glyphs;
+    private final List<Runnable> buttonActions = new ArrayList<>();
     private boolean editingFont;
     private int glyphWidth = 5;
     private int glyphIndex = 1;
@@ -77,52 +80,80 @@ public final class LiftDotMatrixScreen extends BaseScreen {
 
     @Override
     protected void init2() {
+        // 部分运行环境下反射清理控件会失败，先停用旧按钮，避免翻页或切换标签后仍响应点击。
+        for (final ButtonWidgetExtension button : buttons) {
+            button.active = false;
+            button.setVisibleMapped(false);
+        }
+        buttons.clear();
         super.init2();
+        refreshControls();
+    }
+
+    // 两个标签页的按钮顺序一致。翻页时只更新已有控件，避免重复注册和旧楼层文字叠绘。
+    private void refreshControls() {
+        buttonActions.clear();
         painting = false;
         cellSize = Math.max(3, Math.min(22, Math.min((getWidthMapped() - 32) / columns(),
                 (int) ((getHeightMapped() - (editingFont ? 136 + previewSpace() : 144)) * profile.pitchX / (profile.rows * (float) profile.pitchY)))));
         gridX = (getWidthMapped() - cellSize * columns()) / 2;
         gridY = 78;
         int left = getWidthMapped() / 2 - 140;
-        addButton(left, 20, 136, "gui.yte.matrix_tab_floors", () -> { editingFont = false; init2(); }, editingFont);
-        addButton(left + 144, 20, 136, "gui.yte.matrix_tab_font", () -> { editingFont = true; init2(); }, !editingFont);
+        configureButton(left, 20, 136, "gui.yte.matrix_tab_floors", () -> { editingFont = false; refreshControls(); }, editingFont);
+        configureButton(left + 144, 20, 136, "gui.yte.matrix_tab_font", () -> { editingFont = true; refreshControls(); }, !editingFont);
         if (editingFont) {
-            addButton(left, 44, 60, "gui.yte.matrix_glyph_previous", () -> {
+            configureButton(left, 44, 60, "gui.yte.matrix_glyph_previous", () -> {
                 glyphIndex = (glyphIndex + LiftDotFont.CHARACTERS.length() - 1) % LiftDotFont.CHARACTERS.length();
-                init2();
+                refreshControls();
             }, true);
-            addButton(left + 220, 44, 60, "gui.yte.matrix_glyph_next", () -> {
-                glyphIndex = (glyphIndex + 1) % LiftDotFont.CHARACTERS.length(); init2();
+            configureButton(left + 220, 44, 60, "gui.yte.matrix_glyph_next", () -> {
+                glyphIndex = (glyphIndex + 1) % LiftDotFont.CHARACTERS.length(); refreshControls();
             }, true);
-            addButton(left + 64, 44, 152,
+            configureButton(left + 64, 44, 152,
                     TextHelper.translatable("gui.yte.matrix_glyph_size", character(), glyphWidth, profile.rows), () -> {
-                        glyphWidth = profile.nextGlyphWidth(glyphWidth); init2();
+                        glyphWidth = profile.nextGlyphWidth(glyphWidth); refreshControls();
                     }, true);
         } else {
-            addButton(left, 44, 60, "gui.yte.matrix_previous", () -> { selected--; init2(); }, selected > 0);
-            addButton(left + 220, 44, 60, "gui.yte.matrix_next", () -> { selected++; init2(); }, selected + 1 < floors.size());
+            configureButton(left, 44, 60, "gui.yte.matrix_previous", () -> selectFloor(selected - 1), selected > 0);
+            configureButton(left + 220, 44, 60, "gui.yte.matrix_next", () -> selectFloor(selected + 1), selected + 1 < floors.size());
             String floor = floors.isEmpty() ? "-" : (selected + 1) + "/" + floors.size() + "  " + floors.get(selected).getNumber()
                     + (drawings.containsKey(key()) ? " *" : "");
-            addButton(left + 64, 44, 152, TextHelper.literal(floor), () ->
+            configureButton(left + 64, 44, 152, TextHelper.literal(floor), () ->
                     MinecraftClient.getInstance().openScreen(new Screen(new LiftFloorPickerScreen(floors, selected,
                             index -> drawings.containsKey(org.mtr.mod.Init.positionToBlockPos(floors.get(index).getPosition()).asLong()),
                             index -> selected = index, new Screen(this)))), !floors.isEmpty());
         }
         int y = gridY + gridHeight() + (editingFont ? previewSpace() : 8);
-        addButton(left, y, 136, editingFont ? "gui.yte.matrix_glyph_clear" : "gui.yte.matrix_clear", this::clearPattern, editingFont || !floors.isEmpty());
-        addButton(left + 144, y, 136, editingFont ? "gui.yte.matrix_glyph_reset" : "gui.yte.matrix_reset", this::resetPattern, editingFont || !floors.isEmpty());
-        addButton(left, y + 26, 136, editingFont ? "gui.yte.matrix_font_apply" : "gui.yte.matrix_save", this::save, editingFont || !floors.isEmpty());
-        addButton(left + 144, y + 26, 136, "gui.yte.matrix_cancel", this::onClose2, true);
+        configureButton(left, y, 136, editingFont ? "gui.yte.matrix_glyph_clear" : "gui.yte.matrix_clear", this::clearPattern, editingFont || !floors.isEmpty());
+        configureButton(left + 144, y, 136, editingFont ? "gui.yte.matrix_glyph_reset" : "gui.yte.matrix_reset", this::resetPattern, editingFont || !floors.isEmpty());
+        configureButton(left, y + 26, 136, editingFont ? "gui.yte.matrix_font_apply" : "gui.yte.matrix_save", this::save, editingFont || !floors.isEmpty());
+        configureButton(left + 144, y + 26, 136, "gui.yte.matrix_cancel", this::onClose2, true);
     }
 
-    private void addButton(int x, int y, int width, String key, Runnable action, boolean enabled) {
-        addButton(x, y, width, TextHelper.translatable(key), action, enabled);
+    private void selectFloor(int index) {
+        if (editingFont || index < 0 || index >= floors.size()) return;
+        selected = index;
+        refreshControls();
     }
 
-    private void addButton(int x, int y, int width, MutableText text, Runnable action, boolean enabled) {
-        ButtonWidgetExtension button = new ButtonWidgetExtension(x, y, width, 20, text, b -> action.run());
+    private void configureButton(int x, int y, int width, String key, Runnable action, boolean enabled) {
+        configureButton(x, y, width, TextHelper.translatable(key), action, enabled);
+    }
+
+    private void configureButton(int x, int y, int width, MutableText text, Runnable action, boolean enabled) {
+        final int index = buttonActions.size();
+        buttonActions.add(action);
+        final ButtonWidgetExtension button;
+        if (index == buttons.size()) {
+            button = new ButtonWidgetExtension(x, y, width, 20, text, b -> buttonActions.get(index).run());
+            buttons.add(button);
+            addChild(new ClickableWidget(button));
+        } else {
+            button = buttons.get(index);
+            IDrawing.setPositionAndWidth(button, x, y, width);
+            button.setMessage2(Text.cast(text));
+        }
         button.active = enabled;
-        addChild(new ClickableWidget(button));
     }
 
     private void save() {
