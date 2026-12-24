@@ -11,6 +11,7 @@ public class Items {
     public static final ItemRegistryObject YTE_GROUP_LIFT_BUTTONS_LINK_CONNECTOR;
     public static final ItemRegistryObject YTE_GROUP_LIFT_BUTTONS_LINK_REMOVER;
     public static final ItemRegistryObject FLOOR_AUTO_SETTER;
+    public static final ItemRegistryObject LIFT_CONFIGURATION_COPY_BLUEPRINT;
     //    public static final ItemRegistryObject ID_CARD;
     public static final ItemRegistryObject AUTH_QRCODE;
 
@@ -29,6 +30,7 @@ public class Items {
         YTE_GROUP_LIFT_BUTTONS_LINK_REMOVER = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "yte_group_lift_buttons_link_remover"), itemSettings -> new Item(new YteGroupLiftButtonsLinker(false, itemSettings)), CreativeModeTabs.YTE_TOOLS);
         FLOOR_AUTO_SETTER = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "floor_auto_setter"), itemSettings -> new Item(new FloorAutoSetter(itemSettings)), CreativeModeTabs.YTE_TOOLS);
 //        ID_CARD = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "id_card"), itemSettings -> new Item(new FloorAutoSetter(itemSettings)));
+        LIFT_CONFIGURATION_COPY_BLUEPRINT = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "lift_configuration_copy_blueprint"), itemSettings -> new Item(new LiftConfigurationCopyBlueprint(itemSettings)), CreativeModeTabs.YTE_TOOLS);
         AUTH_QRCODE = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "auth_qrcode"), itemSettings -> new Item(new AuthQRCode(itemSettings)));
 
         HITACHI_B85_DOOR_1 = Init.REGISTRY.registerItem(new Identifier(Init.MOD_ID, "hitachi_b85_door_1"), itemSettings -> new Item(new ItemPSDAPGBase(ItemPSDAPGBase.EnumPSDAPGItem.PSD_APG_DOOR, ItemPSDAPGBase.EnumPSDAPGType.HITACHI_B85_DOOR_1, itemSettings)), CreativeModeTabs.YTE_LIFT_DOORS);

@@ -1,4 +1,10 @@
 {
+  "item.yte.lift_configuration_copy_blueprint": "电梯配置复制图纸",
+  "message.yte.blueprint.missing": "此楼层未关联电梯",
+  "message.yte.blueprint.copied": "已复制电梯配置",
+  "message.yte.blueprint.applied": "已应用电梯配置",
+  "message.yte.blueprint.invalid": "图纸数据无效，请潜行右键重新复制",
+  "message.yte.blueprint.cleared": "已清空电梯复制图纸",
   "itemGroup.yte.yte_tools": "YTE工具",
   "itemGroup.yte.yte_lift_doors": "电梯门",
   "itemGroup.yte.yte_lift_fixtures": "电梯配件",
