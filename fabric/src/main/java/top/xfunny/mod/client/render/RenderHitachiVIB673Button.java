@@ -200,13 +200,13 @@ public class RenderHitachiVIB673Button extends BlockEntityRenderer<HitachiVIB673
                         blockPos,
                         sortedPositionsAndLifts.get(i).right(),
                         FontList.instance.getFont("hitachi-bxsclc5"),
-                        6F,
+                        6.16F,
                         0xFFFF4800);
                 liftFloorDisplayView.setTextureId(String.format("hitachi_vib_673_display_%d", i));
-                liftFloorDisplayView.setWidth(1.43F / 16);
+                liftFloorDisplayView.setWidth(1.59F / 16);
                 liftFloorDisplayView.setHeight(1.7F / 16);
 
-                liftFloorDisplayView.setMargin(0.01F, 0, 0, 0);
+                liftFloorDisplayView.setGravity(Gravity.CENTER_HORIZONTAL);
                 liftFloorDisplayView.setTextAlign(TextView.HorizontalTextAlign.CENTER);
                 liftFloorDisplayView.addStoredMatrixTransformations(graphicsHolder -> graphicsHolder.translate(0, 0, -SMALL_OFFSET));
                 if (liftFloorDisplayView.getTextLength() >= 3) {
@@ -214,7 +214,7 @@ public class RenderHitachiVIB673Button extends BlockEntityRenderer<HitachiVIB673
                             blockPos,
                             sortedPositionsAndLifts.get(i).right(),
                             FontList.instance.getFont("hitachi-bxsclc5-compact"),
-                            6F,
+                            6.16F,
                             0xFFFF4800);
                     liftFloorDisplayView.setAdaptMode(LiftFloorDisplayView.AdaptMode.FORCE_FIT_WIDTH);
                 } else {
@@ -225,8 +225,9 @@ public class RenderHitachiVIB673Button extends BlockEntityRenderer<HitachiVIB673
                 final LiftArrowView liftArrowView = new LiftArrowView();
                 liftArrowView.setBasicsAttributes(world, blockPos, sortedPositionsAndLifts.get(i).right(), LiftArrowView.ArrowType.AUTO);
                 liftArrowView.setTexture(ARROW_TEXTURE);
-                liftArrowView.setDimension(0.475F / 16, 384, 512);
-                liftArrowView.setMargin(0.58F / 16, 1.35F / 16, 0, -0.2F / 16);
+                liftArrowView.setDimension(0.418F / 16, 384, 512);
+                liftArrowView.setGravity(Gravity.CENTER_HORIZONTAL);
+                liftArrowView.setMargin(0, 1.388F / 16, 0, -0.162F / 16);
                 liftArrowView.setQueuedRenderLayer(QueuedRenderLayer.LIGHT_TRANSLUCENT);
                 if (unlocked) {
                     liftArrowView.setColor(0xFFFFFFFF);

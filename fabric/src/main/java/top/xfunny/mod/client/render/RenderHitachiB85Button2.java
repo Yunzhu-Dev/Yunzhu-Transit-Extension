@@ -191,23 +191,24 @@ public class RenderHitachiB85Button2 extends BlockEntityRenderer<HitachiB85Butto
                         blockPos,
                         sortedPositionsAndLifts.get(i).right(),
                         FontList.instance.getFont("hitachi_modern"),
-                        12,
+                        12.32F,
                         0xFFFF0000);
                 liftFloorDisplayView.setDisplayLength(2, 0.05F);
                 liftFloorDisplayView.setTextureId(String.format("hitachi_b85_screen_2_display_%d", i));
-                liftFloorDisplayView.setWidth(0.6F / 16);
+                liftFloorDisplayView.setWidth(0.7F / 16);
                 liftFloorDisplayView.setHeight(0.6F / 16);
-                liftFloorDisplayView.setMargin(0.1F / 16, 0.1F / 16, 0, 0);
+                liftFloorDisplayView.setGravity(Gravity.CENTER_HORIZONTAL);
+                liftFloorDisplayView.setMargin(0, 0.1F / 16, 0, 0);
                 liftFloorDisplayView.setTextAlign(TextView.HorizontalTextAlign.CENTER);
 
 
                 final LiftArrowView liftArrowView = new LiftArrowView();
                 liftArrowView.setBasicsAttributes(world, blockPos, sortedPositionsAndLifts.get(i).right(), LiftArrowView.ArrowType.AUTO);
                 liftArrowView.setTexture(ARROW_TEXTURE);
-                liftArrowView.setDimension(0.55F / 16);
+                liftArrowView.setDimension(0.484F / 16);
                 liftArrowView.setQueuedRenderLayer(QueuedRenderLayer.LIGHT_TRANSLUCENT);
                 liftArrowView.setGravity(Gravity.CENTER_HORIZONTAL);
-                liftArrowView.setMargin(0, 1.5F / 16, 0, 0);
+                liftArrowView.setMargin(0, 1.533F / 16, 0, 0.033F / 16);
                 liftArrowView.setColor(0xFFFF0000);
 
                 final FrameLayout backgroundLayout = new FrameLayout();
