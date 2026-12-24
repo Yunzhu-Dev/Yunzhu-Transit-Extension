@@ -2,17 +2,47 @@ package top.xfunny.mod.util;
 
 import org.mtr.core.data.Lift;
 import org.mtr.core.data.LiftFloor;
+import org.mtr.core.data.Position;
 import org.mtr.mapping.holder.BlockEntity;
 import org.mtr.mapping.holder.BlockPos;
+import org.mtr.mapping.holder.ClientWorld;
+import org.mtr.mapping.holder.MinecraftClient;
 import org.mtr.mapping.holder.World;
 import top.xfunny.mixin.MixinLiftFields;
 import top.xfunny.mixin.MixinLiftSchema;
 import top.xfunny.mod.Init;
 import top.xfunny.mod.block.LiftTrackMagneticVane;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public final class LiftTrackMagneticVaneDisplayHelper {
 
     private LiftTrackMagneticVaneDisplayHelper() {
+    }
+
+    /** 仅供显示编辑器使用。按轨道顺序插入隔磁板，不修改 MTR 停靠层。 */
+    public static List<LiftFloor> getDisplayFloors(Lift lift) {
+        final ClientWorld world = MinecraftClient.getInstance().getWorldMapped();
+        final List<LiftFloor> result = new ArrayList<>();
+        Position previous = null;
+        for (final LiftFloor floor : ((MixinLiftSchema) lift).getFloors()) {
+            final Position current = floor.getPosition();
+            if (world != null && previous != null && previous.getY() != current.getY()) {
+                final int step = Long.compare(current.getY(), previous.getY());
+                for (long y = previous.getY() + step; y != current.getY(); y += step) {
+                    final Position position = new Position(previous.getX(), y, previous.getZ());
+                    final BlockEntity entity = world.getBlockEntity(Init.positionToBlockPos(position));
+                    if (entity != null && entity.data instanceof LiftTrackMagneticVane.BlockEntity) {
+                        final LiftTrackMagneticVane.BlockEntity vane = (LiftTrackMagneticVane.BlockEntity) entity.data;
+                        result.add(new LiftFloor(position, vane.getFloorNumber(), vane.getFloorDescription()));
+                    }
+                }
+            }
+            result.add(floor);
+            previous = current;
+        }
+        return result;
     }
 
     public static LiftTrackMagneticVane.BlockEntity getDisplayedMagneticVane(World world, Lift lift) {

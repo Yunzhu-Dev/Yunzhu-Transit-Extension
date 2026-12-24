@@ -6,7 +6,6 @@ import org.mtr.mapping.holder.*;
 import org.mtr.mapping.mapper.*;
 import top.xfunny.core.data.YteLiftConfig;
 import top.xfunny.core.operation.YteUpdateDataRequest;
-import top.xfunny.mixin.MixinLiftSchema;
 import top.xfunny.mod.client.InitClient;
 import top.xfunny.mod.client.YteMinecraftClientData;
 import top.xfunny.mod.client.screen.base.BaseLiftEditorScreen;
@@ -14,8 +13,8 @@ import top.xfunny.mod.config.YteLiftConfigStore;
 import top.xfunny.mod.lift.LiftDotMatrix;
 import top.xfunny.mod.lift.LiftDotFont;
 import top.xfunny.mod.packet.YtePacketUpdateData;
+import top.xfunny.mod.util.LiftTrackMagneticVaneDisplayHelper;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -25,10 +24,8 @@ public final class LiftDotMatrixScreen extends BaseLiftEditorScreen {
     private final top.xfunny.mod.lift.LiftDotMatrixProfile profile;
     private final String fontModel;
     private final List<LiftFloor> floors;
-    private final List<ButtonWidgetExtension> buttons = new ArrayList<>();
     private final Map<Long, String> drawings;
     private final Map<String, String> glyphs;
-    private final List<Runnable> buttonActions = new ArrayList<>();
     private boolean editingFont;
     private int glyphWidth = 5;
     private int glyphIndex = 1;
@@ -50,7 +47,7 @@ public final class LiftDotMatrixScreen extends BaseLiftEditorScreen {
         this.profile = profile;
         this.fontModel = fontModel;
         glyphWidth = profile.glyphWidth("1");
-        floors = new ArrayList<>(((MixinLiftSchema) lift).getFloors());
+        floors = LiftTrackMagneticVaneDisplayHelper.getDisplayFloors(lift);
         drawings = LiftDotMatrix.decode(YteLiftConfigStore.getDotMatrix(lift.getId(), profile), profile.columns, profile.rows);
         glyphs = new java.util.LinkedHashMap<>(YteLiftConfigStore.getDotMatrixGlyphs(lift.getId(), profile, fontModel));
     }

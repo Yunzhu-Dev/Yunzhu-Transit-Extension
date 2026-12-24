@@ -56,8 +56,7 @@ public class LiftDotMatrixView extends LiftFloorDisplayView {
 
     @Override
     protected void calculateSize() {
-        org.mtr.core.data.LiftFloor floor = displayLift.getCurrentFloor();
-        final long key = org.mtr.mod.Init.positionToBlockPos(floor.getPosition()).asLong();
+        final long key = displayedFloorPosition;
         generatedOffset = YteLiftConfigStore.hasDotMatrixDrawing(displayLift.getId(), key, profile)
                 ? 0 : profile.generatedCenterOffset(text);
         final String bits = YteLiftConfigStore.getDotMatrixPattern(displayLift.getId(), key, text, profile, fontModel);

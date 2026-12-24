@@ -6,13 +6,16 @@ import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectObjectImmutablePair
 import org.mtr.mapping.holder.BlockPos;
 import org.mtr.mapping.holder.World;
 import org.mtr.mod.Init;
+import top.xfunny.mod.block.LiftTrackMagneticVane;
 import top.xfunny.mod.config.YteLiftConfigStore;
 import top.xfunny.mod.util.ClientGetLiftDetails;
+import top.xfunny.mod.util.LiftTrackMagneticVaneDisplayHelper;
 
 import java.awt.*;
 
 public class LiftFloorDisplayView extends TextView {
     private Lift lift;
+    protected long displayedFloorPosition;
     private boolean noFloorNumber;
     private boolean noFloorDisplay;
 
@@ -27,7 +30,11 @@ public class LiftFloorDisplayView extends TextView {
     }
 
     private void formatFloorText() {
-        ObjectObjectImmutablePair<LiftDirection, ObjectObjectImmutablePair<String, String>> liftDetails = ClientGetLiftDetails.getLiftDetails(world, lift, Init.positionToBlockPos(lift.getCurrentFloor().getPosition()));
+        // 文字和自定义图案使用同一个显示位置，避免隔磁板套用附近停靠层的图案。
+        final BlockPos floor = Init.positionToBlockPos(lift.getCurrentFloor().getPosition());
+        final LiftTrackMagneticVane.BlockEntity vane = LiftTrackMagneticVaneDisplayHelper.getDisplayedMagneticVane(world, lift);
+        displayedFloorPosition = (vane == null ? floor : vane.getPos2()).asLong();
+        ObjectObjectImmutablePair<LiftDirection, ObjectObjectImmutablePair<String, String>> liftDetails = ClientGetLiftDetails.getLiftDetails(world, lift, floor, vane);
         String floorNumber = liftDetails.right().left();
         String floorDescription = liftDetails.right().right();
         this.noFloorNumber = floorNumber.isEmpty();

@@ -11,7 +11,11 @@ import top.xfunny.mod.lift.LiftDisplayDirection;
 
 public class ClientGetLiftDetails {
     public static ObjectObjectImmutablePair<LiftDirection, ObjectObjectImmutablePair<String, String>> getLiftDetails(World world, Lift lift, BlockPos blockPos) {
-        final LiftTrackMagneticVane.BlockEntity magneticVane = LiftTrackMagneticVaneDisplayHelper.getDisplayedMagneticVane(world, lift);
+        return getLiftDetails(world, lift, blockPos, LiftTrackMagneticVaneDisplayHelper.getDisplayedMagneticVane(world, lift));
+    }
+
+    public static ObjectObjectImmutablePair<LiftDirection, ObjectObjectImmutablePair<String, String>> getLiftDetails(
+            World world, Lift lift, BlockPos blockPos, LiftTrackMagneticVane.BlockEntity magneticVane) {
         if (magneticVane != null) {
             ((LiftDisplayDirection) lift).yte$resetArrivalDirectionDelay();
             return new ObjectObjectImmutablePair<>(lift.getDirection(),

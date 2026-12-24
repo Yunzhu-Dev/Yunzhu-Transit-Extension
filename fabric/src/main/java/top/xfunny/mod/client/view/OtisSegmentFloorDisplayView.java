@@ -12,9 +12,7 @@ public final class OtisSegmentFloorDisplayView extends LiftFloorDisplayView {
 
     @Override
     protected DynamicResource createTexture() {
-        org.mtr.core.data.LiftFloor floor = displayLift.getCurrentFloor();
-        long position = org.mtr.mod.Init.positionToBlockPos(floor.getPosition()).asLong();
-        int[] masks = YteLiftConfigStore.getOtisSegmentConfig(displayLift.getId()).pattern(text, position);
+        int[] masks = YteLiftConfigStore.getOtisSegmentConfig(displayLift.getId()).pattern(text, displayedFloorPosition);
         int resolution = org.mtr.mod.config.Config.getClient().getDynamicTextureResolution();
         return DynamicTextureCache.instance.getResource(textureId + "$segments_two_tubes_v2_"
                         + java.util.Arrays.toString(masks) + "_" + resolution, blockPos.asLong(),

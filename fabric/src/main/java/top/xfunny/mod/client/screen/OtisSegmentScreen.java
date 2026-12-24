@@ -6,7 +6,6 @@ import org.mtr.mapping.holder.*;
 import org.mtr.mapping.mapper.*;
 import top.xfunny.core.data.YteLiftConfig;
 import top.xfunny.core.operation.YteUpdateDataRequest;
-import top.xfunny.mixin.MixinLiftSchema;
 import top.xfunny.mod.client.InitClient;
 import top.xfunny.mod.client.YteMinecraftClientData;
 import top.xfunny.mod.client.resource.OtisSegmentTemplate;
@@ -15,8 +14,8 @@ import top.xfunny.mod.config.YteLiftConfigStore;
 import top.xfunny.mod.lift.OtisSegmentConfig;
 import top.xfunny.mod.lift.OtisSixteenSegment;
 import top.xfunny.mod.packet.YtePacketUpdateData;
+import top.xfunny.mod.util.LiftTrackMagneticVaneDisplayHelper;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +35,7 @@ public final class OtisSegmentScreen extends BaseLiftEditorScreen {
 
     public OtisSegmentScreen(Lift lift) {
         this.lift = lift;
-        floors = new ArrayList<>(((MixinLiftSchema) lift).getFloors());
+        floors = LiftTrackMagneticVaneDisplayHelper.getDisplayFloors(lift);
         OtisSegmentConfig data = YteLiftConfigStore.getOtisSegmentConfig(lift.getId());
         glyphs = new LinkedHashMap<>(data.glyphs());
         drawings = data.floorDrawings();
