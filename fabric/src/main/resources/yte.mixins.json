@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_8",
   "refmap": "yte.refmap.json",
   "mixins": [
+    "MixinOperationProcessor",
     "MixinBlockLiftButtons",
     "MixinBlockLiftPanelBase",
     "MixinLiftSchema",

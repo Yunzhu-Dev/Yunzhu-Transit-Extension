@@ -20,6 +20,7 @@ public final class LiftDisplayState {
     private LiftDirection nextQueuedDirection = LiftDirection.NONE;
     private boolean moving;
     private boolean decelerating;
+    private boolean brakingStarted;
     private boolean levelling;
     private boolean doorCycle;
     private boolean idle = true;
@@ -53,6 +54,7 @@ public final class LiftDisplayState {
             double distanceToTarget, long stoppingCoolDown) {
         final double absoluteSpeed = Math.abs(speed);
         decelerating = moving && previousAbsoluteSpeed > 0 && absoluteSpeed + 0.000000001 < previousAbsoluteSpeed;
+        brakingStarted = moving && (brakingStarted || decelerating);
         previousAbsoluteSpeed = absoluteSpeed;
         doorOpening = doorValue > this.doorValue + 0.000001;
         doorClosing = doorValue + 0.000001 < this.doorValue;
@@ -80,6 +82,7 @@ public final class LiftDisplayState {
     public LiftDirection getNextQueuedDirection() { return nextQueuedDirection; }
     public boolean isMoving() { return moving; }
     public boolean isDecelerating() { return decelerating; }
+    public boolean hasStartedBraking() { return brakingStarted; }
     public boolean isLevelling() { return levelling; }
     public boolean isDoorCycle() { return doorCycle; }
     public boolean isIdle() { return idle; }

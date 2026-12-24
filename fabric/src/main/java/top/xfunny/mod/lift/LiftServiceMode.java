@@ -23,6 +23,14 @@ public enum LiftServiceMode {
         return this == DRIVER;
     }
 
+    public boolean canCustomizeArrowMode() {
+        return this == NORMAL;
+    }
+
+    public LiftArrowMode getEffectiveArrowMode(LiftArrowMode configuredMode) {
+        return canCustomizeArrowMode() ? configuredMode : LiftArrowMode.OFF_ON_ARRIVAL;
+    }
+
     public LiftServiceMode next() {
         final LiftServiceMode[] values = values();
         return values[(ordinal() + 1) % values.length];

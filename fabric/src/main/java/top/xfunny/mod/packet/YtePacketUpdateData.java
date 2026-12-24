@@ -28,6 +28,10 @@ public final class YtePacketUpdateData extends YtePacketRequestResponseBase {
         super(content);
     }
 
+    public static YtePacketUpdateData fromResponse(YteUpdateDataResponse response) {
+        return new YtePacketUpdateData(Utilities.getJsonObjectFromData(response).toString());
+    }
+
     @Override
     protected void runServerInbound(ServerWorld serverWorld, JsonObject jsonObject) {
     }

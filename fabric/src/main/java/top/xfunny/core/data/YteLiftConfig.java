@@ -1,8 +1,14 @@
 package top.xfunny.core.data;
 
 import org.mtr.core.serializer.ReaderBase;
+import org.mtr.core.serializer.JsonReader;
+import org.mtr.core.tool.Utilities;
+import org.mtr.libraries.com.google.gson.JsonObject;
+import javax.annotation.Nullable;
+
 import top.xfunny.core.generated.data.YteLiftConfigSchema;
 import top.xfunny.mod.lift.LiftArrivalLanternTriggerMode;
+import top.xfunny.mod.lift.LiftArrowMode;
 import top.xfunny.mod.lift.LiftDoorButtonLightMode;
 import top.xfunny.mod.lift.LiftFloorCancelMode;
 import top.xfunny.mod.lift.LiftMotionProfile;
@@ -46,6 +52,27 @@ public class YteLiftConfig extends YteLiftConfigSchema {
 
 
 
+    // 图纸只保存可复用的配置，编号和当前服务模式由目标梯决定。
+    public String toBlueprint() {
+        final JsonObject json = Utilities.getJsonObjectFromData(this);
+        json.remove("lift_id");
+        json.remove("lift_number");
+        json.remove("service_mode");
+        return json.toString();
+    }
+
+    @Nullable
+    public YteLiftConfig withBlueprint(String snapshot) {
+        final JsonObject json = Utilities.parseJson(snapshot);
+        if (!json.has("speed") || !json.has("acceleration")) {
+            return null;
+        }
+        json.addProperty("lift_id", getId());
+        final YteLiftConfig result = new YteLiftConfig(new JsonReader(json));
+        result.setLiftNumber(getLiftNumber());
+        result.setServiceMode(getServiceMode());
+        return result.isValid() ? result : null;
+    }
 
     public YteLiftConfig(long liftId) {
         super(liftId, DEFAULT_SPEED, DEFAULT_ACCELERATION, DEFAULT_ADO_DISTANCE, DEFAULT_LEVELLING_DISTANCE, DEFAULT_LEVELLING_SPEED);
@@ -133,7 +160,11 @@ public class YteLiftConfig extends YteLiftConfigSchema {
 
     public LiftMotionProfile getMotionProfile() { return LiftMotionProfile.fromSerializedName(motionProfile); }
 
+    public LiftArrowMode getArrowMode() { return LiftArrowMode.fromSerializedName(arrowMode); }
+
     public double getAdoDistance() { return adoDistance; }
+
+
 
     public double getDoorOpenDelaySeconds() { return doorOpenDelaySeconds; }
 
@@ -174,6 +205,10 @@ public class YteLiftConfig extends YteLiftConfigSchema {
     public void setAdoDistance(double adoDistance) { this.adoDistance = clamp(adoDistance, MIN_ADO_DISTANCE, MAX_ADO_DISTANCE); }
 
     public void setDoorOpenDelaySeconds(double seconds) { doorOpenDelaySeconds = validateDoorOpenDelay(seconds); }
+
+    public void setArrowMode(LiftArrowMode arrowMode) {
+        this.arrowMode = arrowMode.name();
+    }
 
     public void setLevellingDistance(double levellingDistance) { this.levellingDistance = clamp(levellingDistance, MIN_LEVELLING_DISTANCE, MAX_LEVELLING_DISTANCE); }
 
