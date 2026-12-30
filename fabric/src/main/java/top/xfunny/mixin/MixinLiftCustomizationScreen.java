@@ -129,7 +129,9 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
     @Unique private ButtonWidgetExtension yte$doorHoldButton;
     @Unique private ButtonWidgetExtension yte$doorButtonLightModeButton;
     @Unique private ButtonWidgetExtension yte$floorCancelModeButton;
+    /* 到站灯触发配置已从门控页签隐藏（计划弃用，配置值仍保留读写）。
     @Unique private ButtonWidgetExtension yte$arrivalLanternTriggerModeButton;
+    */
     @Unique private ButtonWidgetExtension yte$serviceModeButton;
     @Unique private TextFieldWidgetExtension yte$speedField;
     @Unique private TextFieldWidgetExtension yte$accelerationField;
@@ -272,8 +274,10 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
                 TextHelper.literal(""), button -> yte$toggleDoorButtonLightMode());
         yte$floorCancelModeButton = new ButtonWidgetExtension(0, 0, 0, IGui.SQUARE_SIZE,
                 TextHelper.literal(""), button -> yte$toggleFloorCancelMode());
+        /* 到站灯触发配置按钮已隐藏。
         yte$arrivalLanternTriggerModeButton = new ButtonWidgetExtension(0, 0, 0, IGui.SQUARE_SIZE,
                 TextHelper.literal(""), button -> yte$toggleArrivalLanternTriggerMode());
+        */
         yte$serviceModeButton = new ButtonWidgetExtension(0, 0, 0, IGui.SQUARE_SIZE,
                 TextHelper.literal(""), button -> yte$toggleServiceMode());
 
@@ -344,7 +348,9 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
         addChild(new ClickableWidget(yte$doorHoldButton));
         addChild(new ClickableWidget(yte$doorButtonLightModeButton));
         addChild(new ClickableWidget(yte$floorCancelModeButton));
+        /* 到站灯触发配置按钮已隐藏。
         addChild(new ClickableWidget(yte$arrivalLanternTriggerModeButton));
+        */
         addChild(new ClickableWidget(yte$serviceModeButton));
         addChild(new ClickableWidget(yte$sliderSpeed));
         addChild(new ClickableWidget(yte$sliderAcceleration));
@@ -482,8 +488,10 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
                 yte$positionFullWidth(yte$doorHoldButton, 1);
                 yte$positionFullWidth(yte$doorButtonLightModeButton, 2);
                 yte$positionFullWidth(yte$floorCancelModeButton, 3);
+                /* 到站灯触发配置按钮已隐藏，服务模式上移一行。
                 yte$positionFullWidth(yte$arrivalLanternTriggerModeButton, 4);
-                yte$positionFullWidth(yte$serviceModeButton, 5);
+                */
+                yte$positionFullWidth(yte$serviceModeButton, 4);
                 break;
             default:
                 break;
@@ -514,7 +522,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
             case TAB_LEVEL:
                 return 8;
             case TAB_DOOR:
-                return 5;
+                return 4;
             default:
                 return 1;
         }
@@ -832,11 +840,13 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
         yte$updateModeWidgets();
     }
 
+    /* 到站灯触发配置按钮已隐藏。
     @Unique
     private void yte$toggleArrivalLanternTriggerMode() {
         yte$arrivalLanternTriggerMode = yte$arrivalLanternTriggerMode.next();
         yte$updateModeWidgets();
     }
+    */
 
     @Unique
     private void yte$toggleServiceMode() {
@@ -966,7 +976,9 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
         yte$doorHoldButton.setVisibleMapped(doorTab);
         yte$doorButtonLightModeButton.setVisibleMapped(doorTab);
         yte$floorCancelModeButton.setVisibleMapped(doorTab);
+        /* 到站灯触发配置按钮已隐藏。
         yte$arrivalLanternTriggerModeButton.setVisibleMapped(doorTab);
+        */
         yte$serviceModeButton.setVisibleMapped(doorTab);
 
         // 运行参数：滑块/文本框
@@ -1007,8 +1019,10 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
                 yte$doorButtonLightMode.getTranslationKey()).data));
         yte$floorCancelModeButton.setMessage2(new Text(TextHelper.translatable(
                 yte$floorCancelMode.getTranslationKey()).data));
+        /* 到站灯触发配置按钮已隐藏。
         yte$arrivalLanternTriggerModeButton.setMessage2(new Text(TextHelper.translatable(
                 yte$arrivalLanternTriggerMode.getTranslationKey()).data));
+        */
         yte$serviceModeButton.setMessage2(new Text(TextHelper.translatable(
                 yte$serviceMode.getTranslationKey()).data));
     }
