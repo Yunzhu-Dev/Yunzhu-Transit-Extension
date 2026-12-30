@@ -459,5 +459,6 @@
   "gui.yte.lift_tab_motion": "走行設定",
   "gui.yte.lift_tab_level": "着床設定",
   "gui.yte.lift_tab_door": "戸・操作盤設定",
-  "block.yte.lift_track_magnetic_vane": "通過階用遮光板"
+  "block.yte.lift_track_magnetic_vane": "通過階用遮光板",
+  "tooltip.yte.blueprint.written_pos": "(%s, %s, %s) のエレベーター設定をコピー済み"
 }

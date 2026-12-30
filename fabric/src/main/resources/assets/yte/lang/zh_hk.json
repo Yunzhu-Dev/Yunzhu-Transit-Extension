@@ -459,5 +459,6 @@
   "gui.yte.lift_tab_motion": "運行",
   "gui.yte.lift_tab_level": "平層",
   "gui.yte.lift_tab_door": "門控",
-  "block.yte.lift_track_magnetic_vane": "升降機快速區間隔磁板"
+  "block.yte.lift_track_magnetic_vane": "升降機快速區間隔磁板",
+  "tooltip.yte.blueprint.written_pos": "已抄低 (%s, %s, %s) 嗰部升降機嘅設定"
 }

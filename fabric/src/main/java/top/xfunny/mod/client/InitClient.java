@@ -1,6 +1,7 @@
 package top.xfunny.mod.client;
 
 
+import org.mtr.mapping.holder.CompoundTag;
 import org.mtr.mapping.holder.Identifier;
 import org.mtr.mapping.holder.RenderLayer;
 import org.mtr.mapping.registry.RegistryClient;
@@ -408,6 +409,11 @@ public final class InitClient {
         REGISTRY_CLIENT.registerItemModelPredicate(Items.YTE_LIFT_BUTTONS_LINK_REMOVER, new Identifier(Init.MOD_ID, "selected"), checkItemPredicateTag());
         REGISTRY_CLIENT.registerItemModelPredicate(Items.YTE_GROUP_LIFT_BUTTONS_LINK_CONNECTOR, new Identifier(Init.MOD_ID, "selected"), checkItemPredicateTag());
         REGISTRY_CLIENT.registerItemModelPredicate(Items.YTE_GROUP_LIFT_BUTTONS_LINK_REMOVER, new Identifier(Init.MOD_ID, "selected"), checkItemPredicateTag());
+        REGISTRY_CLIENT.registerItemModelPredicate(
+                Items.LIFT_CONFIGURATION_COPY_BLUEPRINT, // 换成你 Items 类里实际的常量名
+                new Identifier(Init.MOD_ID, "filled"),
+                checkBlueprintFilledTag()
+        );
 
 
         REGISTRY_CLIENT.setupPackets(new Identifier(Init.MOD_ID, "packet"));
@@ -455,6 +461,14 @@ public final class InitClient {
             }
         };
     }
+
+    private static RegistryClient.ModelPredicateProvider checkBlueprintFilledTag() {
+        return (itemStack, clientWorld, livingEntity) -> {
+            final CompoundTag tag = itemStack.getTag();
+            return tag != null && !tag.getString("lift_config").isEmpty() ? 1F : 0F;
+        };
+    }
+
 
     private static void initializeConfig() {
         config.readConfig();

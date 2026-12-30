@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "yte:item/lift_configuration_copy_blueprint_filled"
+  }
+}

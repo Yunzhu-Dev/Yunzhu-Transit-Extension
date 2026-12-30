@@ -1,6 +1,14 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:item/map"
-  }
+    "layer0": "yte:item/lift_configuration_copy_blueprint_blank"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "yte:filled": 1.0
+      },
+      "model": "yte:item/lift_configuration_copy_blueprint_filled"
+    }
+  ]
 }

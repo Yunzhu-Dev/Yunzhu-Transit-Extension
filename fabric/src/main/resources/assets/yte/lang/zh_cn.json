@@ -465,5 +465,6 @@
   "gui.yte.lift_tab_motion": "运行",
   "gui.yte.lift_tab_level": "平层",
   "gui.yte.lift_tab_door": "门控",
-  "block.yte.lift_track_magnetic_vane": "电梯快速区间隔磁板"
+  "block.yte.lift_track_magnetic_vane": "电梯快速区间隔磁板",
+  "tooltip.yte.blueprint.written_pos": "已复制 (%s, %s, %s) 的电梯配置"
 }
