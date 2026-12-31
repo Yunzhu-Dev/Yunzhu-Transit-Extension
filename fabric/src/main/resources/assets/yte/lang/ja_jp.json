@@ -1,4 +1,10 @@
 {
+  "item.yte.lift_configuration_copy_blueprint": "Lift Configuration Copy Blueprint",
+  "message.yte.blueprint.missing": "No lift serves this floor",
+  "message.yte.blueprint.copied": "Lift settings copied",
+  "message.yte.blueprint.applied": "Lift settings applied",
+  "message.yte.blueprint.invalid": "Invalid blueprint. Sneak and use on a floor to copy again.",
+  "message.yte.blueprint.cleared": "Lift blueprint cleared",
   "itemGroup.yte.yte_tools": "YTEツール",
   "itemGroup.yte.yte_lift_doors": "エレベーター扉",
   "itemGroup.yte.yte_lift_fixtures": "エレベーター意匠器具",
