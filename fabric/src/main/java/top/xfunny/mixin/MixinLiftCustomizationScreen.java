@@ -664,7 +664,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
             return yte$lastSentDoorOpenDelaySeconds;
         }
         if (yte$professionalMode) {
-            return yte$parseNumber(yte$doorOpenDelayField, yte$lastSentDoorOpenDelaySeconds, Double.POSITIVE_INFINITY);
+            return yte$parseNumber(yte$doorOpenDelayField, yte$lastSentDoorOpenDelaySeconds, YteLiftConfig.MAX_DOOR_OPEN_DELAY_SECONDS);
         }
         final int step = yte$sliderDoorOpenDelay.getIntValue();
         return step == yte$doorOpenDelaySliderAnchor ? yte$lastSentDoorOpenDelaySeconds

@@ -44,7 +44,7 @@ public final class YteUpdateDataRequest implements SerializedDataBase {
     }
 
     public YteUpdateDataResponse update() {
-        if (liftConfig == null) {
+        if (liftConfig == null || !liftConfig.isValid()) {
             return new YteUpdateDataResponse(data);
         }
 

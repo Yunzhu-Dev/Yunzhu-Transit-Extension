@@ -53,6 +53,7 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
     public static final double DEFAULT_ADO_DISTANCE = 0;
     public static final int MAX_DOOR_OPEN_DELAY_STEPS = 20;
     public static final int DOOR_OPEN_DELAY_STEP_MILLIS = 100;
+    public static final double MAX_DOOR_OPEN_DELAY_SECONDS = 30.0;
     public static final double DEFAULT_LEVELLING_DISTANCE = 0.1;
     public static final double DEFAULT_LEVELLING_SPEED = 0.2;
     public static final double MIN_SPEED = 0.1;
@@ -227,6 +228,7 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
                 && downSpeed >= MIN_SPEED && downSpeed <= MAX_SPEED
                 && downAcceleration >= MIN_ACCELERATION && downAcceleration <= MAX_ACCELERATION
                 && adoDistance >= MIN_ADO_DISTANCE && adoDistance <= MAX_ADO_DISTANCE
+                && Double.isFinite(doorOpenDelaySeconds) && doorOpenDelaySeconds >= 0 && doorOpenDelaySeconds <= MAX_DOOR_OPEN_DELAY_SECONDS
                 && levellingDistance >= MIN_LEVELLING_DISTANCE && levellingDistance <= MAX_LEVELLING_DISTANCE
                 && levellingSpeed >= MIN_LEVELLING_SPEED && levellingSpeed <= MAX_LEVELLING_SPEED;
     }
@@ -236,6 +238,6 @@ public abstract class YteLiftConfigSchema implements SerializedDataBaseWithId {
     }
 
     protected static double validateDoorOpenDelay(double seconds) {
-        return Double.isFinite(seconds) && seconds > 0 ? seconds : 0;
+        return Double.isFinite(seconds) && seconds > 0 ? Math.min(seconds, MAX_DOOR_OPEN_DELAY_SECONDS) : 0;
     }
 }

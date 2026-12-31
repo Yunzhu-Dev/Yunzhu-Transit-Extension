@@ -305,6 +305,14 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
         final boolean adoLevelling = getStoppingCoolDown() > 0 && getSpeed() != 0 && !getInstructions().isEmpty();
 
         if (getStoppingCoolDown() > 0 && !adoLevelling) {
+            if (!isClientside() && getStoppingCoolDown() > YTE_LIFT_STOPPING_TIME) {
+                final long maxAllowedCoolDown = YTE_LIFT_STOPPING_TIME
+                        + (adoDistance == 0 ? configStore.getDoorOpenDelayMillis(id) : 0);
+                if (getStoppingCoolDown() > maxAllowedCoolDown) {
+                    setStoppingCoolDown(maxAllowedCoolDown);
+                    setNeedsUpdate(true);
+                }
+            }
             setStoppingCoolDown(Math.max(getStoppingCoolDown() - millisElapsed, 0));
             if (getStoppingCoolDown() == 0) {
                 if (isClientside()) {
