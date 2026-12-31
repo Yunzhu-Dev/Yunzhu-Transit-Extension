@@ -21,6 +21,7 @@ import top.xfunny.mod.client.view.LayoutSize;
 import top.xfunny.mod.client.view.LineComponent;
 import top.xfunny.mod.client.view.view_group.FrameLayout;
 import top.xfunny.mod.client.view.view_group.LinearLayout;
+import top.xfunny.mod.lift.policy.OtisLanternPolicy;
 import top.xfunny.mod.packet.PacketLanternSoundInstruction;
 import top.xfunny.mod.item.YteGroupLiftButtonsLinker;
 import top.xfunny.mod.item.YteLiftButtonsLinker;
@@ -121,7 +122,7 @@ public class RenderOtisSeries1Lantern2Horizontal<T extends LiftButtonsBase.Block
             );
 
             // Otis Series 1: 到站/呼叫登记亮灯+发声 + 距离≤3层预亮灯（不闪烁、不发声）
-            LiftButtonsBase.LanternState state = blockEntity.getLanternState(trackPosition);
+            LiftButtonsBase.LanternState state = blockEntity.getLanternState(trackPosition, OtisLanternPolicy.SERIES_1);
             final boolean shouldShow = state.phase == LiftButtonsBase.LanternPhase.ARRIVED
                     || state.phase == LiftButtonsBase.LanternPhase.CALL_REGISTERED;
             final boolean preLight = state.phase == LiftButtonsBase.LanternPhase.APPROACHING

@@ -23,6 +23,7 @@ import top.xfunny.mod.lift.LiftArrivalLanternAssignmentProvider;
 import top.xfunny.mod.lift.LiftArrivalLanternFlashPattern;
 import top.xfunny.mod.lift.LiftArrivalLanternPolicy;
 import top.xfunny.mod.lift.LiftArrivalLanternState;
+import top.xfunny.mod.lift.LiftArrivalLanternTriggerMode;
 import top.xfunny.mod.lift.LiftDisplayDirectionState;
 import top.xfunny.mod.lift.LiftDisplayState;
 import top.xfunny.mod.lift.LiftFloorRegistry;
@@ -446,7 +447,7 @@ public abstract class LiftButtonsBase extends BlockExtension implements Directio
                 final int distance = Math.abs(currentLiftFloorIdx - floorIndex);
                 final LiftArrivalLanternContext context = new LiftArrivalLanternContext(
                         LiftDisplayState.get(lift.getId()), arrivalState,
-                        YteLiftConfigStore.getArrivalLanternTriggerMode(lift.getId()), floorIndex, distance,
+                        LiftArrivalLanternTriggerMode.DECELERATION, floorIndex, distance,
                         pressedButtonDirection == null ? LiftDirection.NONE : pressedButtonDirection,
                         pressedButtonAtMillis, currentMillis,
                         assignmentProvider == null ? null : assignmentProvider.getAssignment(lift.getId(), floorIndex));

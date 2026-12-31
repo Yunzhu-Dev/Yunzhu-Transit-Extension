@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import top.xfunny.mod.config.YteLiftConfigStore;
 import top.xfunny.mod.Init;
 import top.xfunny.mod.lift.LiftArrivalLanternState;
+import top.xfunny.mod.lift.LiftArrivalLanternTriggerMode;
 import top.xfunny.mod.lift.LiftDisplayDirection;
 import top.xfunny.mod.lift.LiftDisplayDirectionState;
 import top.xfunny.mod.lift.LiftDoorControlState;
@@ -25,6 +26,7 @@ import top.xfunny.mod.lift.LiftFloorCancelState;
 import top.xfunny.mod.lift.LiftDisplayState;
 import top.xfunny.mod.lift.LiftMotionProfile;
 import top.xfunny.mod.lift.LiftServiceMode;
+import top.xfunny.mod.lift.policy.LanternApproachLatch;
 
 @Mixin(value = Lift.class, remap = false)
 public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSchema, MixinLiftFields, MixinNameColorDataBaseSchema, LiftDisplayDirection {
@@ -466,8 +468,10 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
         if (isClientside()) {
             yte$updateDisplayFacts(levellingDistance);
             yte$updateDisplayDirection(millisElapsed);
-            LiftArrivalLanternState.get(id).update(
-                    LiftDisplayState.get(id), configStore.getArrivalLanternTriggerMode(id));
+            final LiftDisplayState displayState = LiftDisplayState.get(id);
+            final LiftArrivalLanternState arrivalState = LiftArrivalLanternState.get(id);
+            arrivalState.update(displayState, LiftArrivalLanternTriggerMode.DECELERATION);
+            LanternApproachLatch.onLiftTickAll(displayState, arrivalState);
         }
 
         if (getData() instanceof Simulator) {

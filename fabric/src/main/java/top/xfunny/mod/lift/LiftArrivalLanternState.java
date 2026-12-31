@@ -4,6 +4,7 @@ import org.mtr.core.data.LiftDirection;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Client-side, per-lift arrival-lantern latch. It separates the short trigger
@@ -14,6 +15,7 @@ public final class LiftArrivalLanternState {
 
     private static final double DOOR_OPEN_EPSILON = 0.000001;
     private static final Map<Long, LiftArrivalLanternState> STATES = new ConcurrentHashMap<>();
+    private static final AtomicLong NEXT_EVENT_SEQUENCE = new AtomicLong(0);
 
     private final long liftId;
     private int armedFloor = -1;
@@ -37,6 +39,11 @@ public final class LiftArrivalLanternState {
 
     public static void clear() {
         STATES.clear();
+    }
+
+    /** 全局单调递增到站灯事件序号，供状态机与各品牌策略共用，避免时间戳碰撞或跨趟吞音。 */
+    public static long nextEventSequence() {
+        return NEXT_EVENT_SEQUENCE.incrementAndGet();
     }
 
     public void update(LiftDisplayState facts, LiftArrivalLanternTriggerMode triggerMode) {
@@ -90,7 +97,7 @@ public final class LiftArrivalLanternState {
                     doorOpened = doorOpen;
                     triggeredFloor = triggerFloor;
                     direction = triggerDirection;
-                    triggerSequence++;
+                    triggerSequence = nextEventSequence();
                     triggerStartedMillis = System.currentTimeMillis();
                     triggerSignal = decelerationTrigger
                             ? LiftArrivalLanternSignal.DECELERATION_STARTED

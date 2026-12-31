@@ -9,10 +9,14 @@ import top.xfunny.mod.lift.LiftArrivalLanternPolicy;
 import top.xfunny.mod.lift.LiftArrivalLanternState;
 import top.xfunny.mod.lift.LiftDisplayState;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
-/** Mitsubishi NexWay/Ryoden non-AIL arrival-lantern behavior. */
+/**
+ * 三菱 NexWay / Ryoden 非 AIL 到站灯策略：
+ * 减速且显示楼层已到本层时开始慢闪（0.7 亮 / 0.4 熄）并播报一次提示音，
+ * 开门期间切换快闪（0.4 亮 / 0.3 熄），关门完全结束后熄灭。
+ * <p>
+ * 锁存状态由 {@link LanternApproachLatch} 按 (liftId, lanternFloor) 二维 key 维护，
+ * 并由客户端电梯 tick 统一驱动清理。
+ */
 public final class MitsubishiNexWayLanternPolicy implements LiftArrivalLanternPolicy {
 
     public static final MitsubishiNexWayLanternPolicy INSTANCE = new MitsubishiNexWayLanternPolicy();
@@ -22,17 +26,13 @@ public final class MitsubishiNexWayLanternPolicy implements LiftArrivalLanternPo
     private static final LiftArrivalLanternFlashPattern FAST_FLASH =
             LiftArrivalLanternFlashPattern.flashing(400, 300);
 
-    private final Map<Long, Integer> approachFloors = new ConcurrentHashMap<>();
-    private final Map<Long, Long> approachStartMillis = new ConcurrentHashMap<>();
-    private final Map<Long, Long> doorStartMillis = new ConcurrentHashMap<>();
+    private final LanternApproachLatch latch = new LanternApproachLatch();
 
     private MitsubishiNexWayLanternPolicy() {
     }
 
     public void clear() {
-        approachFloors.clear();
-        approachStartMillis.clear();
-        doorStartMillis.clear();
+        latch.clear();
     }
 
     @Override
@@ -48,18 +48,19 @@ public final class MitsubishiNexWayLanternPolicy implements LiftArrivalLanternPo
         final boolean displayedTargetAndDecelerating = facts.getTargetFloor() == lanternFloor
                 && facts.getDisplayedFloor() == lanternFloor && facts.isDecelerating();
         if (displayedTargetAndDecelerating) {
-            final Integer previousApproachFloor = approachFloors.put(liftId, lanternFloor);
-            if (previousApproachFloor == null || previousApproachFloor != lanternFloor) {
-                approachStartMillis.put(liftId, context.getCurrentMillis());
-            }
-            approachStartMillis.putIfAbsent(liftId, context.getCurrentMillis());
+            latch.latchApproachIfAbsent(liftId, lanternFloor, context.getCurrentMillis());
         }
-        final boolean approachLatched = approachFloors.getOrDefault(liftId, -1) == lanternFloor
-                && (facts.getTargetFloor() == lanternFloor || arrivalState.isActiveForFloor(lanternFloor));
-        final boolean activeDoorCycleAtLantern = facts.getDoorValue() > 0
-                && arrivalState.isActiveForFloor(lanternFloor);
+
+        final LanternApproachLatch.Entry entry = latch.get(liftId, lanternFloor);
+        final boolean activeAtLantern = arrivalState.isActiveForFloor(lanternFloor);
+        final boolean approachLatched = entry != null
+                && (facts.getTargetFloor() == lanternFloor || activeAtLantern);
+        final boolean activeDoorCycleAtLantern = facts.getDoorValue() > 0 && activeAtLantern;
+
         if (!approachLatched && !activeDoorCycleAtLantern) {
-            clearFinishedCycle(facts, arrivalState, liftId);
+            if (!facts.isDoorCycle() && !activeAtLantern && facts.getTargetFloor() != lanternFloor) {
+                latch.remove(liftId, lanternFloor);
+            }
             return LiftArrivalLanternDecision.inactive();
         }
 
@@ -81,39 +82,29 @@ public final class MitsubishiNexWayLanternPolicy implements LiftArrivalLanternPo
 
         // Keep flashing through opening, fully open and closing; extinguish only
         // after the door has reached the fully closed value.
-        if (arrivalState.isArrived() && facts.getDoorValue() <= 0) {
+        if (activeAtLantern && arrivalState.isArrived() && facts.getDoorValue() <= 0) {
             return LiftArrivalLanternDecision.inactive();
         }
 
-        if (facts.getDoorValue() > 0) {
+        if (activeDoorCycleAtLantern) {
             // isDoorOpening() remains true throughout door movement, so resetting
             // this timestamp every frame would leave the flash permanently on.
-            doorStartMillis.putIfAbsent(liftId, context.getCurrentMillis());
-            final long eventSequence = approachStartMillis.getOrDefault(
-                    liftId, arrivalState.getTriggerSequence());
+            final LanternApproachLatch.Entry doorEntry = entry != null
+                    ? entry
+                    : latch.latchDoorIfAbsent(liftId, lanternFloor, context.getCurrentMillis(),
+                    arrivalState.getTriggerSequence());
+            final long doorStartMillis = doorEntry.markDoorOpened(context.getCurrentMillis());
             return LiftArrivalLanternDecision.active(direction,
                     LiftArrivalLanternDisplayPhase.ARRIVED, FAST_FLASH, soundCue,
-                    eventSequence,
-                    doorStartMillis.getOrDefault(liftId, context.getCurrentMillis()));
+                    doorEntry.eventSequence, doorStartMillis);
         }
 
         if (approachLatched) {
             return LiftArrivalLanternDecision.active(direction,
                     LiftArrivalLanternDisplayPhase.APPROACHING, SLOW_FLASH, soundCue,
-                    approachStartMillis.getOrDefault(liftId, context.getCurrentMillis()),
-                    approachStartMillis.getOrDefault(liftId, context.getCurrentMillis()));
+                    entry.eventSequence, entry.approachStartMillis);
         }
 
         return LiftArrivalLanternDecision.inactive();
-    }
-
-    private void clearFinishedCycle(LiftDisplayState facts, LiftArrivalLanternState arrivalState, long liftId) {
-        final Integer approachFloor = approachFloors.get(liftId);
-        if (!facts.isDoorCycle() && (approachFloor == null
-                || !arrivalState.isActiveForFloor(approachFloor) && facts.getTargetFloor() != approachFloor)) {
-            approachFloors.remove(liftId);
-            approachStartMillis.remove(liftId);
-            doorStartMillis.remove(liftId);
-        }
     }
 }

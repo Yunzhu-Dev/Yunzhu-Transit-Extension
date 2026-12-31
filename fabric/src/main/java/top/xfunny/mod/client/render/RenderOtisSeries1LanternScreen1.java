@@ -20,6 +20,7 @@ import top.xfunny.mod.client.view.*;
 import top.xfunny.mod.client.view.view_group.LinearLayout;
 import top.xfunny.mod.item.YteGroupLiftButtonsLinker;
 import top.xfunny.mod.item.YteLiftButtonsLinker;
+import top.xfunny.mod.lift.policy.OtisLanternPolicy;
 import top.xfunny.mod.packet.PacketLanternSoundInstruction;
 
 import java.util.Comparator;
@@ -130,7 +131,7 @@ public class RenderOtisSeries1LanternScreen1<T extends LiftButtonsBase.BlockEnti
                 sortedPositionsAndLifts.add(new ObjectObjectImmutablePair<>(trackPosition, lift));
             });
 
-            LiftButtonsBase.LanternState state = blockEntity.getLanternState(trackPosition);
+            LiftButtonsBase.LanternState state = blockEntity.getLanternState(trackPosition, OtisLanternPolicy.SERIES_1);
 
             // Otis Series 1 Screen: 到站/呼叫登记亮灯+发声 + 距离≤3层预亮灯（不闪烁、不发声）
             final boolean shouldShow = state.phase == LiftButtonsBase.LanternPhase.ARRIVED

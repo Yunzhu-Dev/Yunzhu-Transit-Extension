@@ -9,16 +9,13 @@ import top.xfunny.mod.lift.LiftArrivalLanternPolicy;
 import top.xfunny.mod.lift.LiftArrivalLanternState;
 import top.xfunny.mod.lift.LiftDisplayState;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
 /**
  * 日立 GHL-668/673/820 到站灯策略（模式1：无及时预报）。
  * 电梯运行中、按运动方向距本层还剩不超过 2 层时开始闪烁（400 亮 / 400 熄）
  * 并播报一次提示音，保持闪烁直到关门结束。
  * <p>
- * 锁存状态按 (liftId, lanternFloor) 二维 key 存储，避免不同楼层的
- * 到站灯共享同一单例时互相覆盖触发时间戳、导致声音每帧重复播放。
+ * 锁存状态由 {@link LanternApproachLatch} 按 (liftId, lanternFloor) 二维 key 维护，
+ * 并由客户端电梯 tick 统一驱动清理，避免离开视野后旧锁存残留导致下一趟提前乱闪或吞音。
  */
 public final class HitachiGHLLanternPolicy implements LiftArrivalLanternPolicy {
 
@@ -30,14 +27,14 @@ public final class HitachiGHLLanternPolicy implements LiftArrivalLanternPolicy {
     private static final int APPROACH_FLOORS = 2;
 
     private final String soundCue;
-    private final Map<Long, Map<Integer, Long>> approachStartMillis = new ConcurrentHashMap<>();
+    private final LanternApproachLatch latch = new LanternApproachLatch();
 
     private HitachiGHLLanternPolicy(String soundCue) {
         this.soundCue = soundCue;
     }
 
     public void clear() {
-        approachStartMillis.clear();
+        latch.clear();
     }
 
     @Override
@@ -51,17 +48,19 @@ public final class HitachiGHLLanternPolicy implements LiftArrivalLanternPolicy {
         final int remaining = remainingFloors(facts, lanternFloor);
         if (facts.getTargetFloor() == lanternFloor
                 && remaining >= 1 && remaining <= APPROACH_FLOORS && facts.isMoving()) {
-            approachStartMillis.computeIfAbsent(liftId, ignored -> new ConcurrentHashMap<>())
-                    .putIfAbsent(lanternFloor, context.getCurrentMillis());
+            latch.latchApproachIfAbsent(liftId, lanternFloor, context.getCurrentMillis());
         }
 
-        final boolean activeDoorCycleAtLantern = facts.getDoorValue() > 0
-                && arrivalState.isActiveForFloor(lanternFloor);
-        final boolean approachLatched = getStartMillis(liftId, lanternFloor) > 0
-                && (facts.getTargetFloor() == lanternFloor || arrivalState.isActiveForFloor(lanternFloor));
+        final LanternApproachLatch.Entry entry = latch.get(liftId, lanternFloor);
+        final boolean activeAtLantern = arrivalState.isActiveForFloor(lanternFloor);
+        final boolean activeDoorCycleAtLantern = facts.getDoorValue() > 0 && activeAtLantern;
+        final boolean approachLatched = entry != null
+                && (facts.getTargetFloor() == lanternFloor || activeAtLantern);
 
         if (!approachLatched && !activeDoorCycleAtLantern) {
-            clearFinishedCycle(facts, arrivalState, liftId, lanternFloor);
+            if (!facts.isDoorCycle() && !activeAtLantern && facts.getTargetFloor() != lanternFloor) {
+                latch.remove(liftId, lanternFloor);
+            }
             return LiftArrivalLanternDecision.inactive();
         }
 
@@ -71,30 +70,27 @@ public final class HitachiGHLLanternPolicy implements LiftArrivalLanternPolicy {
         }
 
         // 关门结束后熄灭
-        if (arrivalState.isArrived() && facts.getDoorValue() <= 0) {
+        if (activeAtLantern && arrivalState.isArrived() && facts.getDoorValue() <= 0) {
             return LiftArrivalLanternDecision.inactive();
         }
 
-        final long startMillis = getStartMillis(liftId, lanternFloor);
-        if (facts.getDoorValue() > 0) {
-            final long eventSequence = startMillis > 0 ? startMillis : arrivalState.getTriggerSequence();
-            final long phaseStartMillis = startMillis > 0 ? startMillis : arrivalState.getTriggerStartedMillis();
+        if (activeDoorCycleAtLantern) {
+            if (entry != null) {
+                entry.markDoorOpened(context.getCurrentMillis());
+            }
+            final long eventSequence = entry != null ? entry.eventSequence : arrivalState.getTriggerSequence();
+            final long phaseStartMillis = entry != null
+                    ? entry.approachStartMillis : arrivalState.getTriggerStartedMillis();
             return LiftArrivalLanternDecision.active(direction, LiftArrivalLanternDisplayPhase.ARRIVED,
                     FLASH, soundCue, eventSequence, phaseStartMillis);
         }
 
         if (approachLatched) {
-            final long effectiveStart = startMillis > 0 ? startMillis : context.getCurrentMillis();
             return LiftArrivalLanternDecision.active(direction, LiftArrivalLanternDisplayPhase.APPROACHING,
-                    FLASH, soundCue, effectiveStart, effectiveStart);
+                    FLASH, soundCue, entry.eventSequence, entry.approachStartMillis);
         }
 
         return LiftArrivalLanternDecision.inactive();
-    }
-
-    private long getStartMillis(long liftId, int lanternFloor) {
-        final Map<Integer, Long> perFloor = approachStartMillis.get(liftId);
-        return perFloor == null ? 0 : perFloor.getOrDefault(lanternFloor, 0L);
     }
 
     /** 按运动方向计算距离本层的剩余楼层数；非朝本层运动返回 -1。 */
@@ -128,19 +124,5 @@ public final class HitachiGHLLanternPolicy implements LiftArrivalLanternPolicy {
             direction = facts.getMovementDirection();
         }
         return direction;
-    }
-
-    private void clearFinishedCycle(LiftDisplayState facts, LiftArrivalLanternState arrivalState,
-            long liftId, int lanternFloor) {
-        if (!facts.isDoorCycle() && !arrivalState.isActiveForFloor(lanternFloor)
-                && facts.getTargetFloor() != lanternFloor) {
-            final Map<Integer, Long> perFloor = approachStartMillis.get(liftId);
-            if (perFloor != null) {
-                perFloor.remove(lanternFloor);
-                if (perFloor.isEmpty()) {
-                    approachStartMillis.remove(liftId);
-                }
-            }
-        }
     }
 }

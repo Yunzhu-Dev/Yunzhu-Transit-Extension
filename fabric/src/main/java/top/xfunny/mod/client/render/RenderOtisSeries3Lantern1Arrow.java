@@ -22,6 +22,7 @@ import top.xfunny.mod.client.view.LineComponent;
 import top.xfunny.mod.client.view.view_group.LinearLayout;
 import top.xfunny.mod.item.YteGroupLiftButtonsLinker;
 import top.xfunny.mod.item.YteLiftButtonsLinker;
+import top.xfunny.mod.lift.policy.OtisLanternPolicy;
 import top.xfunny.mod.packet.PacketLanternSoundInstruction;
 
 public class RenderOtisSeries3Lantern1Arrow<T extends LiftButtonsBase.BlockEntityBase> extends BlockEntityRenderer<T> implements DirectionHelper, IGui, IBlock {
@@ -105,7 +106,7 @@ public class RenderOtisSeries3Lantern1Arrow<T extends LiftButtonsBase.BlockEntit
                 sortedPositionsAndLifts.add(new ObjectObjectImmutablePair<>(trackPosition, lift));
             });
 
-            LiftButtonsBase.LanternState state = blockEntity.getLanternState(trackPosition);
+            LiftButtonsBase.LanternState state = blockEntity.getLanternState(trackPosition, OtisLanternPolicy.SERIES_3);
 
             // Otis Series 3: 只在到站开门或呼叫登记阶段亮灯+发声
             final boolean shouldShow = state.phase == LiftButtonsBase.LanternPhase.ARRIVED
