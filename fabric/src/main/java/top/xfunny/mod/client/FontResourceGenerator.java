@@ -6,6 +6,8 @@ import org.mtr.mapping.holder.NativeImageFormat;
 import org.mtr.mod.config.Config;
 import org.mtr.mod.data.IGui;
 
+import top.xfunny.mod.Init;
+
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferByte;
@@ -22,6 +24,13 @@ public class FontResourceGenerator implements IGui {
         int actualScale = Math.round(baseScale * sizeScaleFactor);
 
         try {
+            final int totalHeight = Math.max(1, Math.round(actualScale * 1.5F));
+            if (text == null || text.isEmpty()) {
+                final NativeImage emptyImage = new NativeImage(NativeImageFormat.getAbgrMapped(), 1, totalHeight, true);
+                emptyImage.fillRect(0, 0, 1, totalHeight, 0);
+                return emptyImage;
+            }
+
             final int[] dimensions = new int[2];
             float scaledFontSize = (float) actualScale / 8 * fontSize;
 
@@ -34,33 +43,38 @@ public class FontResourceGenerator implements IGui {
                     Math.round(letterSpacing * sizeScaleFactor)
             );
 
-            // 严格维持 1.5F 的高度比例
-            final int totalWidth = dimensions[0];
-            final int totalHeight = Math.round(actualScale * 1.5F);
+            // 严格维持 1.5F 的高度比例；保护空/负宽场景避免 Worker 线程反复异常
+            final int totalWidth = Math.max(1, dimensions[0]);
 
             final NativeImage nativeImage = new NativeImage(NativeImageFormat.getAbgrMapped(), totalWidth, totalHeight, true);
             nativeImage.fillRect(0, 0, totalWidth, totalHeight, 0);
 
             // 居中对齐，多出来的 64 像素透明边缘会自动上下均分，不会改变字的相对位置
-            drawString(nativeImage, textInformation.getValue(), totalWidth / 2, totalHeight / 2, dimensions,
-                    IGui.HorizontalAlignment.CENTER, IGui.VerticalAlignment.CENTER,
-                    0x00000000, textColor, false);
+            if (dimensions[0] > 0 && dimensions[1] > 0 && textInformation.getValue().length > 0) {
+                drawString(nativeImage, textInformation.getValue(), totalWidth / 2, totalHeight / 2, dimensions,
+                        IGui.HorizontalAlignment.CENTER, IGui.VerticalAlignment.CENTER,
+                        0x00000000, textColor, false);
+            }
 
             return nativeImage;
         } catch (Exception e) {
-            e.printStackTrace();
+            Init.LOGGER.error("Failed to generate font dynamic texture for text '{}'", text, e);
             return null;
         }
     }
 
     private static Map.Entry<int[], byte[]> getTextPixels(String text, int[] dimensions, float fontSize, int padding, Font font, int letterSpacing) {
+        BufferedImage tempImage = null;
+        Graphics2D measureG2d = null;
+        BufferedImage textImage = null;
+        Graphics2D drawG2d = null;
         try {
-            BufferedImage tempImage = new BufferedImage(1, 1, BufferedImage.TYPE_BYTE_GRAY);
-            Graphics2D g2d = tempImage.createGraphics();
+            tempImage = new BufferedImage(1, 1, BufferedImage.TYPE_BYTE_GRAY);
+            measureG2d = tempImage.createGraphics();
             Font renderFont = font.deriveFont(Font.PLAIN, fontSize);
-            g2d.setFont(renderFont);
+            measureG2d.setFont(renderFont);
 
-            FontMetrics metrics = g2d.getFontMetrics();
+            FontMetrics metrics = measureG2d.getFontMetrics();
             int textWidth = 0;
             if (letterSpacing == 0) {
                 textWidth = metrics.stringWidth(text);
@@ -78,38 +92,53 @@ public class FontResourceGenerator implements IGui {
 
             int calculatedWidth = textWidth + 2 * padding;
             int calculatedHeight = textHeight + 2 * padding + vBuffer;
+            if (calculatedWidth <= 0 || calculatedHeight <= 0) {
+                dimensions[0] = 0;
+                dimensions[1] = 0;
+                return new AbstractMap.SimpleEntry<>(dimensions, new byte[0]);
+            }
 
             dimensions[0] = calculatedWidth;
             dimensions[1] = calculatedHeight;
 
-            BufferedImage textImage = new BufferedImage(calculatedWidth, calculatedHeight, BufferedImage.TYPE_BYTE_GRAY);
-            g2d = textImage.createGraphics();
-            g2d.setFont(renderFont);
-            g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g2d.setColor(Color.WHITE);
+            textImage = new BufferedImage(calculatedWidth, calculatedHeight, BufferedImage.TYPE_BYTE_GRAY);
+            drawG2d = textImage.createGraphics();
+            drawG2d.setFont(renderFont);
+            drawG2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            drawG2d.setColor(Color.WHITE);
 
             int x = padding;
             // 【修改点】：基线直接硬下移 32 像素，这下任何字体都绝对不可能突破顶部了
             int y = padding + metrics.getAscent() + 32;
 
             if (letterSpacing == 0) {
-                g2d.drawString(text, x, y);
+                drawG2d.drawString(text, x, y);
             } else {
                 for (char c : text.toCharArray()) {
-                    g2d.drawString(String.valueOf(c), x, y);
+                    drawG2d.drawString(String.valueOf(c), x, y);
                     x += metrics.charWidth(c) + letterSpacing;
                 }
             }
 
-            g2d.dispose();
             byte[] pixels = ((DataBufferByte) textImage.getRaster().getDataBuffer()).getData();
-            textImage.flush();
-
             return new AbstractMap.SimpleEntry<>(dimensions, pixels);
         } catch (Exception e) {
             dimensions[0] = 0;
             dimensions[1] = 0;
             return new AbstractMap.SimpleEntry<>(dimensions, new byte[0]);
+        } finally {
+            if (measureG2d != null) {
+                measureG2d.dispose();
+            }
+            if (tempImage != null) {
+                tempImage.flush();
+            }
+            if (drawG2d != null) {
+                drawG2d.dispose();
+            }
+            if (textImage != null) {
+                textImage.flush();
+            }
         }
     }
 

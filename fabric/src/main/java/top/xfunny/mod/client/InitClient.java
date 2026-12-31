@@ -429,6 +429,7 @@ public final class InitClient {
         REGISTRY_CLIENT.eventRegistryClient.registerClientDisconnect(() -> {
             lastClientWorld = null;
             resetClientState();
+            DynamicTextureCache.instance.clearAll();
             SoundPlaybackManager.clearCache();
         });
 

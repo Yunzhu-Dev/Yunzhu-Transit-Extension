@@ -6,6 +6,7 @@ import top.xfunny.mod.Init;
 
 import java.awt.*;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Objects;
 
@@ -15,10 +16,12 @@ public class FontList {
     public static FontList instance = new FontList();
 
     private final Map<String, Font> fonts = new HashMap<>();
+    private final Map<Font, String> fontIds = new IdentityHashMap<>();
     private boolean fontsLoaded = false;
 
     public void FontReload() {
         fonts.clear();
+        fontIds.clear();
         fontsLoaded = false;
     }
 
@@ -96,11 +99,25 @@ public class FontList {
                 Font font = Font.createFont(Font.TRUETYPE_FONT, inputStream);
                 GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
                 ge.registerFont(font);
-                fonts.put(fontName, font);
+                registerFontInstance(fontName, font);
             } catch (Exception e) {
                 LOGGER.error("Invalid font file: {}", fontName, e);
             }
         });
+    }
+
+    private Font registerFontInstance(String fontId, Font font) {
+        fonts.put(fontId, font);
+        fontIds.put(font, fontId);
+        return font;
+    }
+
+    private Font getOrCreateSystemFont(String fontId, String systemFontName) {
+        Font font = fonts.get(fontId);
+        if (font == null) {
+            font = registerFontInstance(fontId, new Font(systemFontName, Font.PLAIN, 12));
+        }
+        return font;
     }
 
     public Font getFont(String fontId) {
@@ -108,13 +125,13 @@ public class FontList {
         if (font != null) {
             return font;
         } else if (Objects.equals(fontId, "Arial")) {
-            return new Font("Arial", Font.PLAIN, 12);
+            return getOrCreateSystemFont("Arial", "Arial");
         } else if (Objects.equals(fontId, "gill_sans_mt")) {
-            return new Font("Gill Sans MT", Font.PLAIN, 12);
+            return getOrCreateSystemFont("gill_sans_mt", "Gill Sans MT");
         } else if (Objects.equals(fontId, "gill_sans_mt_light")) {
-            return new Font("Gill Sans MT Light", Font.PLAIN, 12);
+            return getOrCreateSystemFont("gill_sans_mt_light", "Gill Sans MT Light");
         } else if (Objects.equals(fontId, "helvetica")) {
-            return new Font("Helvetica", Font.PLAIN, 12);
+            return getOrCreateSystemFont("helvetica", "Helvetica");
         } else {
             loadAllFonts();
             font = fonts.get(fontId);
@@ -122,6 +139,20 @@ public class FontList {
                 return font;
             }
         }
-        return new Font("Arial", Font.PLAIN, 12);
+        return getOrCreateSystemFont("Arial", "Arial");
+    }
+
+    /**
+     * 获取字体的稳定缓存标识，优先返回 FontList 注册名，避免不同自定义 TTF 内部元数据重名冲突。
+     */
+    public String getFontKey(Font font) {
+        if (font == null) {
+            return "null";
+        }
+        final String registeredId = fontIds.get(font);
+        if (registeredId != null) {
+            return registeredId;
+        }
+        return font.getFontName() + ":" + font.getStyle();
     }
 }
