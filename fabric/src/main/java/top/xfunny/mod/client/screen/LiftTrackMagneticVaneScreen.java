@@ -11,7 +11,6 @@ import org.mtr.mod.data.IGui;
 import org.mtr.mod.generated.lang.TranslationProvider;
 import top.xfunny.mod.block.LiftTrackMagneticVane;
 import top.xfunny.mod.client.InitClient;
-import top.xfunny.mod.client.screen.GuiHelper;
 import top.xfunny.mod.packet.PacketUpdateLiftTrackMagneticVaneConfig;
 
 public class LiftTrackMagneticVaneScreen extends ScreenExtension implements IGui {
@@ -25,6 +24,7 @@ public class LiftTrackMagneticVaneScreen extends ScreenExtension implements IGui
     private final String initialFloorNumber;
     private final String initialFloorDescription;
     private final int textWidth;
+    private boolean textInitialized;
 
     public LiftTrackMagneticVaneScreen(BlockPos blockPos, LiftTrackMagneticVane.BlockEntity blockEntity) {
         super();
@@ -48,15 +48,17 @@ public class LiftTrackMagneticVaneScreen extends ScreenExtension implements IGui
     @Override
     protected void init2() {
         super.init2();
-        GuiHelper.clearScreenChildren(this);
 
         final int startX = (getWidthMapped() - textWidth - TEXT_PADDING - TEXT_FIELD_WIDTH) / 2;
         final int startY = (getHeightMapped() - SQUARE_SIZE * 3 - TEXT_FIELD_PADDING * 2) / 2;
         IDrawing.setPositionAndWidth(textFieldFloorNumber, startX + textWidth + TEXT_PADDING + TEXT_FIELD_PADDING / 2, startY + TEXT_FIELD_PADDING / 2, TEXT_FIELD_WIDTH - TEXT_FIELD_PADDING);
         IDrawing.setPositionAndWidth(textFieldFloorDescription, startX + textWidth + TEXT_PADDING + TEXT_FIELD_PADDING / 2, startY + SQUARE_SIZE + TEXT_FIELD_PADDING * 3 / 2, TEXT_FIELD_WIDTH - TEXT_FIELD_PADDING);
 
-        textFieldFloorNumber.setText2(initialFloorNumber);
-        textFieldFloorDescription.setText2(initialFloorDescription);
+        if (!textInitialized) {
+            textFieldFloorNumber.setText2(initialFloorNumber);
+            textFieldFloorDescription.setText2(initialFloorDescription);
+            textInitialized = true;
+        }
 
         addChild(new ClickableWidget(textFieldFloorNumber));
         addChild(new ClickableWidget(textFieldFloorDescription));

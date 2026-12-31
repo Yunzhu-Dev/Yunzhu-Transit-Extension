@@ -26,7 +26,6 @@ import top.xfunny.core.data.YteLiftConfig;
 import top.xfunny.core.operation.YteUpdateDataRequest;
 import top.xfunny.mod.client.InitClient;
 import top.xfunny.mod.client.YteMinecraftClientData;
-import top.xfunny.mod.client.screen.GuiHelper;
 import top.xfunny.mod.config.YteLiftConfigStore;
 import top.xfunny.mod.packet.YtePacketUpdateData;
 import top.xfunny.mod.lift.LiftArrivalLanternTriggerMode;
@@ -389,8 +388,7 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
         guiDrawing.drawRectangle(0, 0, IGui.PANEL_WIDTH, getHeightMapped(), PANEL_BACKGROUND);
         guiDrawing.finishDrawingRectangle();
 
-        // 全屏背景渐变（super.render 内部也会绘制，但会被下面的 scissor 裁到内容区，先画全屏避免面板外变亮）
-        renderBackground(graphicsHolder);
+        //renderBackground(graphicsHolder);
 
         final double[] values = yte$computeCurrentValues();
         final boolean delayEnabled = values[4] == 0;
@@ -404,26 +402,10 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
             }
         }
 
-        // 内容区裁剪到标签栏之下、footer 之上，滚动时内容不会盖住顶部标签栏
-        GuiHelper.enableScissor(graphicsHolder, 0, IGui.SQUARE_SIZE, IGui.PANEL_WIDTH, yte$getContentBottom());
-        try {
-            super.render(graphicsHolder, mouseX, mouseY, delta);
-            yte$drawScrollbar(graphicsHolder);
-            yte$drawTabLabels(graphicsHolder, values, doorOpenDelaySeconds);
-        } finally {
-            GuiHelper.disableScissor(graphicsHolder);
-        }
-
-        // 标签栏常驻顶部，渲染在内容之上
-        yte$tabSizeButton.render(graphicsHolder, mouseX, mouseY, delta);
-        yte$tabMotionButton.render(graphicsHolder, mouseX, mouseY, delta);
-        yte$tabLevelButton.render(graphicsHolder, mouseX, mouseY, delta);
-        yte$tabDoorButton.render(graphicsHolder, mouseX, mouseY, delta);
-
-        if (yte$professionalModeButton.getVisibleMapped()) {
-            // 常驻 footer 需盖在内容之上（小屏内容溢出时）
-            yte$professionalModeButton.render(graphicsHolder, mouseX, mouseY, delta);
-        }
+        // 无需 scissor 反射：所有行与控件均按可视区 [SQUARE_SIZE, contentBottom] 整行显隐裁剪
+        super.render(graphicsHolder, mouseX, mouseY, delta);
+        yte$drawScrollbar(graphicsHolder);
+        yte$drawTabLabels(graphicsHolder, values, doorOpenDelaySeconds);
 
         yte$syncValuesToServer(values, doorOpenDelaySeconds);
     }
@@ -442,6 +424,8 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
 
     @Unique
     private void yte$layoutContent() {
+        yte$clampScroll();
+
         // 全局 footer：专业模式开关常驻底部（切换输入方式，作用于运行/平层标签）
         yte$professionalModeButton.setX2(0);
         yte$professionalModeButton.setY2(getHeightMapped() - IGui.SQUARE_SIZE);
@@ -496,13 +480,17 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
             default:
                 break;
         }
-
-        yte$clampScroll();
     }
 
     @Unique
     private int yte$contentY(int row) {
         return IGui.SQUARE_SIZE * row - yte$scrollOffset;
+    }
+
+    @Unique
+    private boolean yte$isRowVisible(int row) {
+        final int y = yte$contentY(row);
+        return y >= IGui.SQUARE_SIZE && y + IGui.SQUARE_SIZE <= yte$getContentBottom();
     }
 
     @Unique
@@ -530,12 +518,15 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
 
     @Unique
     private int yte$getMaxScroll() {
-        return Math.max(0, IGui.SQUARE_SIZE * (yte$getMaxVisibleRow() + 1) - yte$getContentBottom());
+        final int visibleRows = Math.max(1, (yte$getContentBottom() - IGui.SQUARE_SIZE) / IGui.SQUARE_SIZE);
+        return Math.max(0, (yte$getMaxVisibleRow() - visibleRows) * IGui.SQUARE_SIZE);
     }
 
     @Unique
     private void yte$clampScroll() {
-        yte$scrollOffset = Math.max(0, Math.min(yte$scrollOffset, yte$getMaxScroll()));
+        final int maxScroll = yte$getMaxScroll();
+        final int aligned = (yte$scrollOffset / IGui.SQUARE_SIZE) * IGui.SQUARE_SIZE;
+        yte$scrollOffset = Math.max(0, Math.min(aligned, maxScroll));
     }
 
     @Unique
@@ -561,8 +552,10 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
         if (mouseX <= IGui.PANEL_WIDTH) {
             final int maxScroll = yte$getMaxScroll();
             if (maxScroll > 0) {
-                yte$scrollOffset = Math.max(0, Math.min(maxScroll, yte$scrollOffset - (int) Math.round(amount * IGui.SQUARE_SIZE)));
+                final int step = amount > 0 ? -IGui.SQUARE_SIZE : amount < 0 ? IGui.SQUARE_SIZE : 0;
+                yte$scrollOffset = Math.max(0, Math.min(maxScroll, yte$scrollOffset + step));
                 yte$layoutContent();
+                yte$updateModeWidgets();
                 return true;
             }
         }
@@ -573,20 +566,34 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
     private void yte$drawTabLabels(GraphicsHolder graphicsHolder, double[] values, double doorOpenDelaySeconds) {
         switch (yte$activeTab) {
             case TAB_BASE:
-                graphicsHolder.drawText(TextHelper.translatable("gui.yte.lift_number"), 0,
-                        yte$contentY(1) + IGui.TEXT_PADDING, IGui.ARGB_WHITE, false, GraphicsHolder.getDefaultLight());
-                graphicsHolder.drawCenteredText(TranslationProvider.TOOLTIP_MTR_RAIL_ACTION_HEIGHT.getMutableText(lift.getHeight()),
-                        IGui.PANEL_WIDTH / 2, yte$contentY(4) + IGui.TEXT_PADDING, IGui.ARGB_WHITE);
-                graphicsHolder.drawCenteredText(TranslationProvider.TOOLTIP_MTR_RAIL_ACTION_WIDTH.getMutableText(lift.getWidth()),
-                        IGui.PANEL_WIDTH / 2, yte$contentY(5) + IGui.TEXT_PADDING, IGui.ARGB_WHITE);
-                graphicsHolder.drawCenteredText(TranslationProvider.TOOLTIP_MTR_RAIL_ACTION_DEPTH.getMutableText(lift.getDepth()),
-                        IGui.PANEL_WIDTH / 2, yte$contentY(6) + IGui.TEXT_PADDING, IGui.ARGB_WHITE);
-                graphicsHolder.drawCenteredText(TranslationProvider.GUI_MTR_OFFSET_X.getMutableText(lift.getOffsetX()),
-                        IGui.PANEL_WIDTH / 2, yte$contentY(7) + IGui.TEXT_PADDING, IGui.ARGB_WHITE);
-                graphicsHolder.drawCenteredText(TranslationProvider.GUI_MTR_OFFSET_Y.getMutableText(lift.getOffsetY()),
-                        IGui.PANEL_WIDTH / 2, yte$contentY(8) + IGui.TEXT_PADDING, IGui.ARGB_WHITE);
-                graphicsHolder.drawCenteredText(TranslationProvider.GUI_MTR_OFFSET_Z.getMutableText(lift.getOffsetZ()),
-                        IGui.PANEL_WIDTH / 2, yte$contentY(9) + IGui.TEXT_PADDING, IGui.ARGB_WHITE);
+                if (yte$isRowVisible(1)) {
+                    graphicsHolder.drawText(TextHelper.translatable("gui.yte.lift_number"), 0,
+                            yte$contentY(1) + IGui.TEXT_PADDING, IGui.ARGB_WHITE, false, GraphicsHolder.getDefaultLight());
+                }
+                if (yte$isRowVisible(4)) {
+                    graphicsHolder.drawCenteredText(TranslationProvider.TOOLTIP_MTR_RAIL_ACTION_HEIGHT.getMutableText(lift.getHeight()),
+                            IGui.PANEL_WIDTH / 2, yte$contentY(4) + IGui.TEXT_PADDING, IGui.ARGB_WHITE);
+                }
+                if (yte$isRowVisible(5)) {
+                    graphicsHolder.drawCenteredText(TranslationProvider.TOOLTIP_MTR_RAIL_ACTION_WIDTH.getMutableText(lift.getWidth()),
+                            IGui.PANEL_WIDTH / 2, yte$contentY(5) + IGui.TEXT_PADDING, IGui.ARGB_WHITE);
+                }
+                if (yte$isRowVisible(6)) {
+                    graphicsHolder.drawCenteredText(TranslationProvider.TOOLTIP_MTR_RAIL_ACTION_DEPTH.getMutableText(lift.getDepth()),
+                            IGui.PANEL_WIDTH / 2, yte$contentY(6) + IGui.TEXT_PADDING, IGui.ARGB_WHITE);
+                }
+                if (yte$isRowVisible(7)) {
+                    graphicsHolder.drawCenteredText(TranslationProvider.GUI_MTR_OFFSET_X.getMutableText(lift.getOffsetX()),
+                            IGui.PANEL_WIDTH / 2, yte$contentY(7) + IGui.TEXT_PADDING, IGui.ARGB_WHITE);
+                }
+                if (yte$isRowVisible(8)) {
+                    graphicsHolder.drawCenteredText(TranslationProvider.GUI_MTR_OFFSET_Y.getMutableText(lift.getOffsetY()),
+                            IGui.PANEL_WIDTH / 2, yte$contentY(8) + IGui.TEXT_PADDING, IGui.ARGB_WHITE);
+                }
+                if (yte$isRowVisible(9)) {
+                    graphicsHolder.drawCenteredText(TranslationProvider.GUI_MTR_OFFSET_Z.getMutableText(lift.getOffsetZ()),
+                            IGui.PANEL_WIDTH / 2, yte$contentY(9) + IGui.TEXT_PADDING, IGui.ARGB_WHITE);
+                }
                 break;
             case TAB_MOTION:
                 if (yte$directionParametersLinked) {
@@ -601,11 +608,13 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
                 break;
             case TAB_LEVEL:
                 yte$drawModeLabel(graphicsHolder, "gui.yte.lift_ado_distance", "gui.yte.lift_ado_distance_value", values[4], 1);
-                graphicsHolder.drawText(TextHelper.translatable(yte$professionalMode
-                                ? "gui.yte.lift_door_open_delay" : "gui.yte.lift_door_open_delay_value",
-                                Double.toString(doorOpenDelaySeconds)), 0,
-                        yte$contentY(3) + IGui.TEXT_PADDING,
-                        yte$sliderDoorOpenDelay.active ? IGui.ARGB_WHITE : 0xFFAAAAAA, false, GraphicsHolder.getDefaultLight());
+                if (yte$isRowVisible(3)) {
+                    graphicsHolder.drawText(TextHelper.translatable(yte$professionalMode
+                                    ? "gui.yte.lift_door_open_delay" : "gui.yte.lift_door_open_delay_value",
+                                    Double.toString(doorOpenDelaySeconds)), 0,
+                            yte$contentY(3) + IGui.TEXT_PADDING,
+                            yte$sliderDoorOpenDelay.active ? IGui.ARGB_WHITE : 0xFFAAAAAA, false, GraphicsHolder.getDefaultLight());
+                }
                 /* Reverse levelling temporarily disabled.
                 if (yte$motionProfile == LiftMotionProfile.REVERSE_LEVELLING) {
                     yte$drawModeLabel(graphicsHolder, "gui.yte.lift_overshoot_distance", "gui.yte.lift_overshoot_distance_value", values[5], 5);
@@ -946,60 +955,74 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
         final boolean levelTab = yte$activeTab == TAB_LEVEL;
         final boolean doorTab = yte$activeTab == TAB_DOOR;
 
-        // 原版控件：尺寸与外观标签
-        buttonHeightMinus.setVisibleMapped(sizeTab);
-        buttonHeightAdd.setVisibleMapped(sizeTab);
-        buttonWidthMinus.setVisibleMapped(sizeTab);
-        buttonWidthAdd.setVisibleMapped(sizeTab);
-        buttonDepthMinus.setVisibleMapped(sizeTab);
-        buttonDepthAdd.setVisibleMapped(sizeTab);
-        buttonOffsetXMinus.setVisibleMapped(sizeTab);
-        buttonOffsetXAdd.setVisibleMapped(sizeTab);
-        buttonOffsetYMinus.setVisibleMapped(sizeTab);
-        buttonOffsetYAdd.setVisibleMapped(sizeTab);
-        buttonOffsetZMinus.setVisibleMapped(sizeTab);
-        buttonOffsetZAdd.setVisibleMapped(sizeTab);
-        buttonIsDoubleSided.setVisibleMapped(sizeTab);
-        buttonLiftStyle.setVisibleMapped(sizeTab);
-        buttonRotateAnticlockwise.setVisibleMapped(sizeTab);
-        buttonRotateClockwise.setVisibleMapped(sizeTab);
-        yte$liftNumberField.setVisibleMapped(sizeTab);
+        // 原版控件：尺寸与外观标签（按行可视区显隐，避免越界穿透顶部标签栏或劫持点击）
+        final boolean row4 = sizeTab && yte$isRowVisible(4);
+        final boolean row5 = sizeTab && yte$isRowVisible(5);
+        final boolean row6 = sizeTab && yte$isRowVisible(6);
+        final boolean row7 = sizeTab && yte$isRowVisible(7);
+        final boolean row8 = sizeTab && yte$isRowVisible(8);
+        final boolean row9 = sizeTab && yte$isRowVisible(9);
+        buttonHeightMinus.setVisibleMapped(row4);
+        buttonHeightAdd.setVisibleMapped(row4);
+        buttonWidthMinus.setVisibleMapped(row5);
+        buttonWidthAdd.setVisibleMapped(row5);
+        buttonDepthMinus.setVisibleMapped(row6);
+        buttonDepthAdd.setVisibleMapped(row6);
+        buttonOffsetXMinus.setVisibleMapped(row7);
+        buttonOffsetXAdd.setVisibleMapped(row7);
+        buttonOffsetYMinus.setVisibleMapped(row8);
+        buttonOffsetYAdd.setVisibleMapped(row8);
+        buttonOffsetZMinus.setVisibleMapped(row9);
+        buttonOffsetZAdd.setVisibleMapped(row9);
+        buttonIsDoubleSided.setVisibleMapped(sizeTab && yte$isRowVisible(11));
+        buttonLiftStyle.setVisibleMapped(sizeTab && yte$isRowVisible(12));
+        buttonRotateAnticlockwise.setVisibleMapped(sizeTab && yte$isRowVisible(13));
+        buttonRotateClockwise.setVisibleMapped(sizeTab && yte$isRowVisible(14));
+        yte$liftNumberField.setVisibleMapped(sizeTab && yte$isRowVisible(2));
 
         // 专业模式为全局 footer（运行/平层标签下显示），其余模式开关仅属于运行标签
         yte$professionalModeButton.setVisibleMapped(motionTab || levelTab);
-        yte$directionLinkButton.setVisibleMapped(motionTab);
-        yte$motionProfileButton.setVisibleMapped(motionTab);
-        yte$arrowModeButton.setVisibleMapped(motionTab);
+        yte$directionLinkButton.setVisibleMapped(motionTab && yte$isRowVisible(1));
+        yte$motionProfileButton.setVisibleMapped(motionTab && yte$isRowVisible(2));
+        yte$arrowModeButton.setVisibleMapped(motionTab && yte$isRowVisible(3));
         yte$arrowModeButton.active = yte$serviceMode.canCustomizeArrowMode();
 
         // 门与楼层标签
-        yte$doorHoldButton.setVisibleMapped(doorTab);
-        yte$doorButtonLightModeButton.setVisibleMapped(doorTab);
-        yte$floorCancelModeButton.setVisibleMapped(doorTab);
+        yte$doorHoldButton.setVisibleMapped(doorTab && yte$isRowVisible(1));
+        yte$doorButtonLightModeButton.setVisibleMapped(doorTab && yte$isRowVisible(2));
+        yte$floorCancelModeButton.setVisibleMapped(doorTab && yte$isRowVisible(3));
         /* 到站灯触发配置按钮已隐藏。
-        yte$arrivalLanternTriggerModeButton.setVisibleMapped(doorTab);
+        yte$arrivalLanternTriggerModeButton.setVisibleMapped(doorTab && yte$isRowVisible(4));
         */
-        yte$serviceModeButton.setVisibleMapped(doorTab);
+        yte$serviceModeButton.setVisibleMapped(doorTab && yte$isRowVisible(4));
 
         // 运行参数：滑块/文本框
-        yte$sliderSpeed.setVisibleMapped(motionTab && !yte$professionalMode);
-        yte$accelerationField.setVisibleMapped(motionTab && yte$professionalMode);
-        yte$speedField.setVisibleMapped(motionTab && yte$professionalMode);
-        yte$sliderAcceleration.setVisibleMapped(motionTab && !yte$professionalMode);
-        yte$sliderDownSpeed.setVisibleMapped(motionTab && !yte$professionalMode && !yte$directionParametersLinked);
-        yte$downSpeedField.setVisibleMapped(motionTab && yte$professionalMode && !yte$directionParametersLinked);
-        yte$sliderDownAcceleration.setVisibleMapped(motionTab && !yte$professionalMode && !yte$directionParametersLinked);
-        yte$downAccelerationField.setVisibleMapped(motionTab && yte$professionalMode && !yte$directionParametersLinked);
+        final boolean motionRow5 = motionTab && yte$isRowVisible(5);
+        final boolean motionRow7 = motionTab && yte$isRowVisible(7);
+        final boolean motionRow9 = motionTab && !yte$directionParametersLinked && yte$isRowVisible(9);
+        final boolean motionRow11 = motionTab && !yte$directionParametersLinked && yte$isRowVisible(11);
+        yte$sliderSpeed.setVisibleMapped(motionRow5 && !yte$professionalMode);
+        yte$speedField.setVisibleMapped(motionRow5 && yte$professionalMode);
+        yte$sliderAcceleration.setVisibleMapped(motionRow7 && !yte$professionalMode);
+        yte$accelerationField.setVisibleMapped(motionRow7 && yte$professionalMode);
+        yte$sliderDownSpeed.setVisibleMapped(motionRow9 && !yte$professionalMode);
+        yte$downSpeedField.setVisibleMapped(motionRow9 && yte$professionalMode);
+        yte$sliderDownAcceleration.setVisibleMapped(motionRow11 && !yte$professionalMode);
+        yte$downAccelerationField.setVisibleMapped(motionRow11 && yte$professionalMode);
 
         // 平层参数：滑块/文本框
-        yte$sliderAdoDistance.setVisibleMapped(levelTab && !yte$professionalMode);
-        yte$sliderDoorOpenDelay.setVisibleMapped(levelTab && !yte$professionalMode);
-        yte$doorOpenDelayField.setVisibleMapped(levelTab && yte$professionalMode);
-        yte$adoDistanceField.setVisibleMapped(levelTab && yte$professionalMode);
-        yte$sliderLevellingDistance.setVisibleMapped(levelTab && !yte$professionalMode);
-        yte$levellingDistanceField.setVisibleMapped(levelTab && yte$professionalMode);
-        yte$sliderLevellingSpeed.setVisibleMapped(levelTab && !yte$professionalMode);
-        yte$levellingSpeedField.setVisibleMapped(levelTab && yte$professionalMode);
+        final boolean levelRow2 = levelTab && yte$isRowVisible(2);
+        final boolean levelRow4 = levelTab && yte$isRowVisible(4);
+        final boolean levelRow6 = levelTab && yte$isRowVisible(6);
+        final boolean levelRow8 = levelTab && yte$isRowVisible(8);
+        yte$sliderAdoDistance.setVisibleMapped(levelRow2 && !yte$professionalMode);
+        yte$adoDistanceField.setVisibleMapped(levelRow2 && yte$professionalMode);
+        yte$sliderDoorOpenDelay.setVisibleMapped(levelRow4 && !yte$professionalMode);
+        yte$doorOpenDelayField.setVisibleMapped(levelRow4 && yte$professionalMode);
+        yte$sliderLevellingDistance.setVisibleMapped(levelRow6 && !yte$professionalMode);
+        yte$levellingDistanceField.setVisibleMapped(levelRow6 && yte$professionalMode);
+        yte$sliderLevellingSpeed.setVisibleMapped(levelRow8 && !yte$professionalMode);
+        yte$levellingSpeedField.setVisibleMapped(levelRow8 && yte$professionalMode);
 
         // 按钮文本状态
         yte$professionalModeButton.setMessage2(new Text(TextHelper.translatable(yte$professionalMode
@@ -1029,6 +1052,9 @@ public abstract class MixinLiftCustomizationScreen extends MTRScreenBase {
 
     @Unique
     private void yte$drawModeLabel(GraphicsHolder graphicsHolder, String inputKey, String valueKey, double value, int row) {
+        if (!yte$isRowVisible(row)) {
+            return;
+        }
         graphicsHolder.drawText(TextHelper.translatable(yte$professionalMode ? inputKey : valueKey,
                         String.format(Locale.ROOT, "%.2f", value)), 0,
                 yte$contentY(row) + IGui.TEXT_PADDING,
