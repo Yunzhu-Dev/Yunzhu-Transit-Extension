@@ -29,9 +29,7 @@ public class FontList {
         if (!fontsLoaded) {
             // 字体列表
             loadFont("ces-14x7", "font/ces-14x7.ttf");
-            loadFont("testfont", "font/schindler-m-series-lop-nz-thin-1-beta.ttf");
             loadFont("acmeled", "font/acme-led.ttf");
-            loadFont("koneModernization", "font/kone-modernization.ttf");
             loadFont("schindler_m_series", "font/schindler-m-line-led.ttf");
             loadFont("mitsubishi_modern", "font/mitsubishi_modern_v3.ttf");
             loadFont("mitsubishi_modern_1", "font/mitsubishi_modern_v3_1.ttf");
@@ -58,13 +56,8 @@ public class FontList {
             loadFont("otis_series_3", "font/otis_series_3.ttf");
             loadFont("otis-segmented", "font/otis-segmented.ttf");
             loadFont("wqy-microhei", "font/wqy-microhei.ttc");
-            loadFont("thyssenkrupp_lcd", "font/new-thyssenkrupp.ttf");
-            // loadFont("kone-kss", "font/kone-kss-800-signalization.ttf");
             loadFont("hitachi-led-seg", "font/hitachi-cip71-led.ttf");
             loadFont("hitachi-led-seg-fix", "font/hitachi-cip71-led-left.ttf");
-            loadFont("hitachi-led-dot_matrix", "font/hitachi-dot-matrix-regular.ttf"); // 待弃用
-            loadFont("hitachi-led-dot_matrix_small_pafc", "font/hitachi-dot-matrix-small-pafc.ttf"); // 待弃用
-            loadFont("hitachi-led-dot_matrix_small", "font/hitachi-dot-matrix-small-generic.ttf"); // 待弃用
             loadFont("hitachi-bxsclc5", "font/hitachi-bxsclc5-led.ttf"); // 暂不可用
             loadFont("hitachi-bxsclc5-compact", "font/hitachi-bxsclc5-led-compact.ttf"); // 暂不可用
             loadFont("hitachi-bxsclc5-pafc-compact", "font/hitachi-bxsclc5-led-pafc-compact.ttf"); // 深圳 PAFC 使用，暂不可用
