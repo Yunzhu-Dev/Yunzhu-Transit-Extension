@@ -32,7 +32,7 @@ public class YteMain implements Utilities {
 
         simulators = new ObjectImmutableList<>(tempSimulators);
 
-        if (threadedSimulation) {//暂时无法触发
+        if (threadedSimulation) {
             scheduledExecutorService = Executors.newScheduledThreadPool(simulators.size());
             simulators.forEach(simulator ->
                     scheduledExecutorService.scheduleAtFixedRate(
@@ -44,7 +44,7 @@ public class YteMain implements Utilities {
         YteCoreLogger.info("YTE server started with dimensions {}", Arrays.toString(dimensions));
     }
 
-    public void manualTick() {//目前用这个触发周期保存
+    public void manualTick() {
         simulators.forEach(YteSimulator::tick);
     }
 
@@ -71,10 +71,15 @@ public class YteMain implements Utilities {
         YteCoreLogger.info("YTE stopped");
     }
 
-    /**
-     * 对所有维度执行清理
-     */
-    public void reconcileAll(ObjectSet<org.mtr.core.data.Lift> activeLifts) {
-        simulators.forEach(simulator -> simulator.reconcile(activeLifts));
+
+    // 清理指定维度的孤儿yte电梯配置
+    public void reconcile(String dimension, ObjectSet<org.mtr.core.data.Lift> activeLifts) {
+        for (final YteSimulator simulator : simulators) {
+            if (simulator.getDimension().equals(dimension)) {
+                simulator.reconcile(activeLifts);
+                return;
+            }
+        }
     }
+
 }

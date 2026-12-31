@@ -3,6 +3,7 @@ package top.xfunny.mixin;
 import org.mtr.core.data.Lift;
 import org.mtr.core.operation.UpdateDataRequest;
 import org.mtr.core.operation.UpdateDataResponse;
+import org.mtr.core.simulation.Simulator;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectSet;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -27,10 +28,11 @@ public class MixinUpdateDataRequest {
     private void afterUpdate(CallbackInfoReturnable<UpdateDataResponse> cir) {
         try {
             final YteMain yteMain = Init.getYteMain();
-            if (yteMain != null && data != null) {
-                final ObjectSet<Lift> lifts = data.lifts;
-                if (lifts != null && !lifts.isEmpty()) {
-                    yteMain.reconcileAll(lifts);
+            if (yteMain != null && data instanceof Simulator) {
+                final Simulator simulator = (Simulator) data;
+                final ObjectSet<Lift> lifts = simulator.lifts;
+                if (lifts != null) {
+                    yteMain.reconcile(simulator.dimension, lifts);
                 }
             }
         } catch (Exception e) {

@@ -115,4 +115,9 @@ public class YteSimulator extends YteData implements Utilities {
                     dimension, changedAndDuration.rightLong() / 1000F);
         }
     }
+
+    public String getDimension() {// 返回该simulator所处的dimension
+        return dimension;
+    }
+
 }

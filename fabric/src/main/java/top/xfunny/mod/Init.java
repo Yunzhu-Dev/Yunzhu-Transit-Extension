@@ -14,6 +14,7 @@ import org.mtr.mapping.holder.World;
 import org.mtr.mapping.holder.WorldSavePath;
 import org.mtr.mapping.mapper.MinecraftServerHelper;
 import org.mtr.mapping.registry.Registry;
+import org.mtr.mod.config.Config;
 import top.xfunny.core.YteMain;
 import top.xfunny.mod.lift.LiftDoorControlState;
 import top.xfunny.mod.packet.*;
@@ -97,9 +98,9 @@ public final class Init implements Utilities {
             MinecraftServerHelper.iterateWorlds(minecraftServer, serverWorld ->
                     WORLD_ID_LIST.add(getWorldId(new World(serverWorld.data))));
             lastSavedMillis = System.currentTimeMillis();
-            yteMain = new YteMain(//todo:threadedSimulation值目前永久为false，未来可以考虑改为可配置项，以支持多线程读写
+            yteMain = new YteMain(
                     minecraftServer.getSavePath(WorldSavePath.getRootMapped()).resolve("yte"),
-                    false,
+                    Config.getServer().getUseThreadedSimulation(),
                     WORLD_ID_LIST.toArray(new String[0]));
         });
 
@@ -107,7 +108,10 @@ public final class Init implements Utilities {
         REGISTRY.eventRegistry.registerStartServerTick(() -> {
             // 固定时间周期保存yte数据
             if (yteMain != null) {
-                yteMain.manualTick();
+                if (!Config.getServer().getUseThreadedSimulation()) {
+                    yteMain.manualTick();
+                }
+
                 final long currentMillis = System.currentTimeMillis();
                 if (currentMillis - lastSavedMillis > AUTOSAVE_INTERVAL) {
                     yteMain.save();

@@ -71,10 +71,15 @@ public class YteMain implements Utilities {
         YteCoreLogger.info("YTE stopped");
     }
 
-    /**
-     * 对所有维度执行清理
-     */
-    public void reconcileAll(ObjectSet<org.mtr.core.data.Lift> activeLifts) {
-        simulators.forEach(simulator -> simulator.reconcile(activeLifts));
+
+    // 清理指定维度的孤儿yte电梯配置
+    public void reconcile(String dimension, ObjectSet<org.mtr.core.data.Lift> activeLifts) {
+        for (final YteSimulator simulator : simulators) {
+            if (simulator.getDimension().equals(dimension)) {
+                simulator.reconcile(activeLifts);
+                return;
+            }
+        }
     }
+
 }
