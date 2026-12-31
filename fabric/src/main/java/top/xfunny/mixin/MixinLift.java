@@ -50,6 +50,14 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
     @Unique
     private static final long YTE_DOOR_FULL_OPEN_COOL_DOWN = YTE_LIFT_STOPPING_TIME - YTE_SINGLE_DOOR_MOVE_TIME;
 
+    /** 开始关门时对应的 stoppingCoolDown（= 关门后延迟 + 单次关门时间） */
+    @Unique
+    private static final long YTE_DOOR_CLOSE_START_COOL_DOWN = YTE_DOOR_CLOSED_DELAY + YTE_SINGLE_DOOR_MOVE_TIME;
+
+    /** 常开门保持期间服务端低频续期间隔，兜底中途新进入视野的玩家（全开平台期 2000ms） */
+    @Unique
+    private static final long YTE_HOLD_SYNC_INTERVAL_MILLIS = 1500;
+
     @Unique
     private static final long YTE_DOOR_CLOSE_PROTECTION_TIME = 300;
 
@@ -85,6 +93,9 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
 
     @Unique
     private LiftServiceMode yte$lastServiceMode;
+
+    @Unique
+    private long yte$lastHoldSyncMillis;
 
     /* Reverse levelling temporarily disabled.
     protected MixinLift(TransportMode transportMode, Data data) {
@@ -224,8 +235,10 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
         final LiftMotionProfile motionProfile = configStore.getMotionProfile(id);
         final LiftServiceMode serviceMode = configStore.getServiceMode(id);
 
+        boolean holdFullOpen = false;
         if (!isClientside()) {
             if (serviceMode != yte$lastServiceMode) {
+                final boolean wasHoldOpenService = yte$lastServiceMode != null && !yte$lastServiceMode.acceptsHallCalls();
                 yte$lastServiceMode = serviceMode;
                 LiftDoorControlState.endManualClose(id);
                 if (!serviceMode.acceptsHallCalls()) {
@@ -237,6 +250,8 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
                     if (getSpeed() == 0 && getInstructions().isEmpty() && yte$isExactlyAtFloor()) {
                         yte$applyDoorCommand(LiftDoorControlState.Command.OPEN);
                     }
+                } else if (wasHoldOpenService && getStoppingCoolDown() > 0) {
+                    setNeedsUpdate(true);
                 }
             }
 
@@ -266,28 +281,50 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
                 final boolean stoppedAtFloor = getSpeed() == 0 && yte$isExactlyAtFloor();
                 if (!configStore.isDoorHoldEnabled(id) || LiftDoorControlState.isHoldExpired(id)) {
                     LiftDoorControlState.endHold(id);
+                    yte$lastHoldSyncMillis = 0;
                     Init.sendLiftHoldState(id, false);
                     final float doorValue = ((Lift) (Object) this).getDoorValue();
                     if (stoppedAtFloor && doorValue >= 0.999F) {
-                        setStoppingCoolDown(YTE_DOOR_CLOSED_DELAY + YTE_SINGLE_DOOR_MOVE_TIME);
+                        setStoppingCoolDown(YTE_DOOR_CLOSE_START_COOL_DOWN);
                         setNeedsUpdate(true);
                     }
                 } else if (stoppedAtFloor) {
                     final float doorValue = ((Lift) (Object) this).getDoorValue();
-                    final long fullOpenCoolDown = YTE_LIFT_STOPPING_TIME - YTE_SINGLE_DOOR_MOVE_TIME;
-                    if (doorValue >= 0.999F && getStoppingCoolDown() < fullOpenCoolDown) {
-                        setStoppingCoolDown(fullOpenCoolDown);
-                        setNeedsUpdate(true);
+                    if (doorValue >= 0.999F) {
+                        holdFullOpen = true;
+                        if (getStoppingCoolDown() != YTE_DOOR_FULL_OPEN_COOL_DOWN) {
+                            setStoppingCoolDown(YTE_DOOR_FULL_OPEN_COOL_DOWN);
+                        }
+                        final long now = System.currentTimeMillis();
+                        if (now - yte$lastHoldSyncMillis >= YTE_HOLD_SYNC_INTERVAL_MILLIS) {
+                            yte$lastHoldSyncMillis = now;
+                            setNeedsUpdate(true);
+                        }
                     }
                 }
+            } else {
+                yte$lastHoldSyncMillis = 0;
             }
 
             if (!serviceMode.acceptsHallCalls()) {
                 if (!LiftDoorControlState.isManualCloseActive(id)) {
-                    yte$keepIndependentDoorOpen(millisElapsed);
+                    if (yte$keepIndependentDoorOpen(millisElapsed)) {
+                        holdFullOpen = true;
+                    }
                 }
             } else {
                 LiftDoorControlState.endManualClose(id);
+            }
+        } else if (getSpeed() == 0 && yte$isExactlyAtFloor()) {
+            // 客户端在全开平台期本地冻结 stoppingCoolDown，避免依赖服务端每 tick 广播全量电梯包
+            final float doorValue = ((Lift) (Object) this).getDoorValue();
+            final long coolDown = getStoppingCoolDown();
+            if (doorValue >= 0.999F && coolDown > YTE_DOOR_CLOSE_START_COOL_DOWN
+                    && (LiftDoorControlState.isClientHoldActive(id) || !serviceMode.acceptsHallCalls())) {
+                holdFullOpen = true;
+                if (coolDown != YTE_DOOR_FULL_OPEN_COOL_DOWN) {
+                    setStoppingCoolDown(YTE_DOOR_FULL_OPEN_COOL_DOWN);
+                }
             }
         }
 
@@ -307,20 +344,22 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
         final boolean adoLevelling = getStoppingCoolDown() > 0 && getSpeed() != 0 && !getInstructions().isEmpty();
 
         if (getStoppingCoolDown() > 0 && !adoLevelling) {
-            if (!isClientside() && getStoppingCoolDown() > YTE_LIFT_STOPPING_TIME) {
-                final long maxAllowedCoolDown = YTE_LIFT_STOPPING_TIME
-                        + (adoDistance == 0 ? configStore.getDoorOpenDelayMillis(id) : 0);
-                if (getStoppingCoolDown() > maxAllowedCoolDown) {
-                    setStoppingCoolDown(maxAllowedCoolDown);
-                    setNeedsUpdate(true);
+            if (!holdFullOpen) {
+                if (!isClientside() && getStoppingCoolDown() > YTE_LIFT_STOPPING_TIME) {
+                    final long maxAllowedCoolDown = YTE_LIFT_STOPPING_TIME
+                            + (adoDistance == 0 ? configStore.getDoorOpenDelayMillis(id) : 0);
+                    if (getStoppingCoolDown() > maxAllowedCoolDown) {
+                        setStoppingCoolDown(maxAllowedCoolDown);
+                        setNeedsUpdate(true);
+                    }
                 }
-            }
-            setStoppingCoolDown(Math.max(getStoppingCoolDown() - millisElapsed, 0));
-            if (getStoppingCoolDown() == 0) {
-                if (isClientside()) {
-                    setStoppingCoolDown(1);
-                } else {
-                    setNeedsUpdate(true);
+                setStoppingCoolDown(Math.max(getStoppingCoolDown() - millisElapsed, 0));
+                if (getStoppingCoolDown() == 0) {
+                    if (isClientside()) {
+                        setStoppingCoolDown(1);
+                    } else {
+                        setNeedsUpdate(true);
+                    }
                 }
             }
         } else {
@@ -530,6 +569,7 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
         if (command == LiftDoorControlState.Command.HOLD_OPEN
                 && configStore.isDoorHoldEnabled(id)) {
             LiftDoorControlState.beginHold(id);
+            yte$lastHoldSyncMillis = System.currentTimeMillis();
             Init.sendLiftHoldState(id, true);
             if (doorValue >= 1) {
                 setStoppingCoolDown(fullOpenCoolDown);
@@ -554,6 +594,7 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
             }
         } else if (command == LiftDoorControlState.Command.CLOSE) {
             LiftDoorControlState.endHold(id);
+            yte$lastHoldSyncMillis = 0;
             Init.sendLiftHoldState(id, false);
             if (lift.getDoorValue() >= 0.999F) {
                 setStoppingCoolDown(closeStartCoolDown);
@@ -568,23 +609,28 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
     }
 
     @Unique
-    private void yte$keepIndependentDoorOpen(long millisElapsed) {
+    private boolean yte$keepIndependentDoorOpen(long millisElapsed) {
         if (getSpeed() != 0 || !yte$isExactlyAtFloor()) {
-            return;
+            return false;
         }
 
         final Lift lift = (Lift) (Object) this;
         final long coolDown = getStoppingCoolDown();
         final float doorValue = Utilities.clamp(lift.getDoorValue(), 0, 1);
         if (coolDown <= 1 && doorValue <= 0) {
-            return;
+            return false;
+        }
+
+        if (doorValue >= 0.999F) {
+            // 门已全开：冻结在全开平台期，不再每 tick 拉回或触发 setNeedsUpdate(true)
+            if (coolDown != YTE_DOOR_FULL_OPEN_COOL_DOWN) {
+                setStoppingCoolDown(YTE_DOOR_FULL_OPEN_COOL_DOWN);
+            }
+            return true;
         }
 
         final long adjustedTick = Math.max(millisElapsed, 0);
-        if (doorValue >= 0.999F && coolDown <= YTE_DOOR_FULL_OPEN_COOL_DOWN) {
-            setStoppingCoolDown(YTE_DOOR_FULL_OPEN_COOL_DOWN + adjustedTick);
-            setNeedsUpdate(true);
-        } else if (doorValue > 0 && coolDown <= YTE_DOOR_CLOSED_DELAY + YTE_SINGLE_DOOR_MOVE_TIME) {
+        if (doorValue > 0 && coolDown <= YTE_DOOR_CLOSE_START_COOL_DOWN) {
             setStoppingCoolDown(YTE_LIFT_STOPPING_TIME
                     - Math.round(doorValue * YTE_SINGLE_DOOR_MOVE_TIME) + adjustedTick);
             setNeedsUpdate(true);
@@ -592,6 +638,7 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
             setStoppingCoolDown(YTE_LIFT_STOPPING_TIME + adjustedTick);
             setNeedsUpdate(true);
         }
+        return false;
     }
 
     @Unique
