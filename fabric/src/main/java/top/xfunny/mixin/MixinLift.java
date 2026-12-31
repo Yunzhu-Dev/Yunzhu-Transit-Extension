@@ -161,7 +161,7 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
     private void yte$rejectHallCallsInServiceMode(
             LiftInstruction instruction, boolean addInstruction, CallbackInfoReturnable<Double> cir) {
         if (!isClientside() && instruction.getDirection() != LiftDirection.NONE
-                && !YteLiftConfigStore.getServiceMode(((Lift) (Object) this).getId()).acceptsHallCalls()) {
+                && !YteLiftConfigStore.forSide(false).getServiceMode(((Lift) (Object) this).getId()).acceptsHallCalls()) {
             cir.setReturnValue(Double.MAX_VALUE);
         }
     }
@@ -186,9 +186,10 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
     private void yte$getDisplayDirection(CallbackInfoReturnable<LiftDirection> cir) {
         if (isClientside()) {
             final long liftId = ((Lift) (Object) this).getId();
-            final LiftServiceMode serviceMode = YteLiftConfigStore.getServiceMode(liftId);
+            final YteLiftConfigStore.Store configStore = YteLiftConfigStore.forSide(true);
+            final LiftServiceMode serviceMode = configStore.getServiceMode(liftId);
             cir.setReturnValue(yte$getDisplayDirection(
-                    serviceMode.getEffectiveArrowMode(YteLiftConfigStore.getArrowMode(liftId)).getDirectionMode()));
+                    serviceMode.getEffectiveArrowMode(configStore.getArrowMode(liftId)).getDirectionMode()));
         }
     }
 
@@ -210,15 +211,16 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
             return;
         }
         final long id = ((Lift) (Object) this).getId();
+        final YteLiftConfigStore.Store configStore = YteLiftConfigStore.forSide(isClientside());
         final boolean movingDown = getSpeed() < 0 || getSpeed() == 0 && !getInstructions().isEmpty()
                 && invokeGetProgress(getInstructions().get(0).getFloor()) < getRailProgress();
-        final double customMaxSpeed = YteLiftConfigStore.getSpeed(id, movingDown) / 1000.0;
-        final double customAccel = YteLiftConfigStore.getAcceleration(id, movingDown) / 1_000_000.0;
-        final double adoDistance = YteLiftConfigStore.getAdoDistance(id);
-        final double levellingDistance = YteLiftConfigStore.getLevellingDistance(id);
-        final double levellingSpeed = YteLiftConfigStore.getLevellingSpeed(id) / 1000.0;
-        final LiftMotionProfile motionProfile = YteLiftConfigStore.getMotionProfile(id);
-        final LiftServiceMode serviceMode = YteLiftConfigStore.getServiceMode(id);
+        final double customMaxSpeed = configStore.getSpeed(id, movingDown) / 1000.0;
+        final double customAccel = configStore.getAcceleration(id, movingDown) / 1_000_000.0;
+        final double adoDistance = configStore.getAdoDistance(id);
+        final double levellingDistance = configStore.getLevellingDistance(id);
+        final double levellingSpeed = configStore.getLevellingSpeed(id) / 1000.0;
+        final LiftMotionProfile motionProfile = configStore.getMotionProfile(id);
+        final LiftServiceMode serviceMode = configStore.getServiceMode(id);
 
         if (!isClientside()) {
             if (serviceMode != yte$lastServiceMode) {
@@ -244,7 +246,7 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
             final Integer cancelledFloor = LiftFloorCancelState.peek(id);
             if (cancelledFloor != null) {
                 final boolean validFloor = cancelledFloor >= 0 && cancelledFloor < getFloors().size();
-                final boolean cancellationAllowed = YteLiftConfigStore.isFloorCancelWhileMovingAllowed(id)
+                final boolean cancellationAllowed = configStore.isFloorCancelWhileMovingAllowed(id)
                         || getSpeed() == 0 && yte$isExactlyAtFloor();
                 if (!validFloor || !cancellationAllowed) {
                     LiftFloorCancelState.complete(id, cancelledFloor);
@@ -260,7 +262,7 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
 
             if (LiftDoorControlState.isHoldActive(id)) {
                 final boolean stoppedAtFloor = getSpeed() == 0 && yte$isExactlyAtFloor();
-                if (!YteLiftConfigStore.isDoorHoldEnabled(id) || LiftDoorControlState.isHoldExpired(id)) {
+                if (!configStore.isDoorHoldEnabled(id) || LiftDoorControlState.isHoldExpired(id)) {
                     LiftDoorControlState.endHold(id);
                     Init.sendLiftHoldState(id, false);
                     final float doorValue = ((Lift) (Object) this).getDoorValue();
@@ -436,7 +438,7 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
                         yte$reverseReturning = false;
                         */
                         if (getStoppingCoolDown() == 0) {
-                            final long doorOpenDelay = adoDistance == 0 ? YteLiftConfigStore.getDoorOpenDelayMillis(id) : 0;
+                            final long doorOpenDelay = adoDistance == 0 ? configStore.getDoorOpenDelayMillis(id) : 0;
                             setStoppingCoolDown(YTE_LIFT_STOPPING_TIME + Math.min(doorOpenDelay, Long.MAX_VALUE - YTE_LIFT_STOPPING_TIME));
                         }
                         setNeedsUpdate(true);
@@ -457,7 +459,7 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
             yte$updateDisplayFacts(levellingDistance);
             yte$updateDisplayDirection(millisElapsed);
             LiftArrivalLanternState.get(id).update(
-                    LiftDisplayState.get(id), YteLiftConfigStore.getArrivalLanternTriggerMode(id));
+                    LiftDisplayState.get(id), configStore.getArrivalLanternTriggerMode(id));
         }
 
         if (getData() instanceof Simulator) {
@@ -479,7 +481,8 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
 
         final Lift lift = (Lift) (Object) this;
         final long id = lift.getId();
-        final boolean independentService = !YteLiftConfigStore.getServiceMode(id).acceptsHallCalls();
+        final YteLiftConfigStore.Store configStore = YteLiftConfigStore.forSide(isClientside());
+        final boolean independentService = !configStore.getServiceMode(id).acceptsHallCalls();
         final long coolDown = getStoppingCoolDown();
         final float doorValue = Utilities.clamp(lift.getDoorValue(), 0, 1);
         if (command == LiftDoorControlState.Command.RELEASE_CLOSE) {
@@ -513,7 +516,7 @@ public abstract class MixinLift /* extends LiftSchema */ implements MixinLiftSch
         boolean openCommandApplied = false;
 
         if (command == LiftDoorControlState.Command.HOLD_OPEN
-                && YteLiftConfigStore.isDoorHoldEnabled(id)) {
+                && configStore.isDoorHoldEnabled(id)) {
             LiftDoorControlState.beginHold(id);
             Init.sendLiftHoldState(id, true);
             if (doorValue >= 1) {

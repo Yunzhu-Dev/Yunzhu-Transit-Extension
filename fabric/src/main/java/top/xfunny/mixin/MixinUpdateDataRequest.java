@@ -14,6 +14,9 @@ import top.xfunny.core.YteMain;
 import top.xfunny.core.data.YteCoreLogger;
 import top.xfunny.mod.Init;
 
+import java.util.HashSet;
+import java.util.Set;
+
 @Mixin(value = UpdateDataRequest.class, remap = false)
 public class MixinUpdateDataRequest {
 
@@ -21,8 +24,8 @@ public class MixinUpdateDataRequest {
     private org.mtr.core.data.Data data;
 
     /**
-     * 在 MTR 电梯数据更新后，清理 YTE 侧孤儿配置
-     * 当 UpdateDataRequest 包含 lift 数据时触发清理
+     * 在 MTR 电梯数据更新后，按维度异步清理 YTE 侧孤儿配置。
+     * 先在 MTR 线程提取活跃 liftId 快照，再投递给对应维度的 YteSimulator，避免跨线程竞态。
      */
     @Inject(method = "update", at = @At("TAIL"), remap = false)
     private void afterUpdate(CallbackInfoReturnable<UpdateDataResponse> cir) {
@@ -32,7 +35,13 @@ public class MixinUpdateDataRequest {
                 final Simulator simulator = (Simulator) data;
                 final ObjectSet<Lift> lifts = simulator.lifts;
                 if (lifts != null) {
-                    yteMain.reconcile(simulator.dimension, lifts);
+                    final Set<Long> activeIds = new HashSet<>();
+                    for (final Lift lift : lifts) {
+                        if (lift != null && lift.isValid()) {
+                            activeIds.add(lift.getId());
+                        }
+                    }
+                    yteMain.reconcile(simulator.dimension, activeIds);
                 }
             }
         } catch (Exception e) {

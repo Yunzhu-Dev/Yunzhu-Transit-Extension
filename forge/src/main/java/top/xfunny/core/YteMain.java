@@ -4,13 +4,13 @@ import org.mtr.core.servlet.QueueObject;
 import org.mtr.core.tool.Utilities;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectImmutableList;
-import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectSet;
 import top.xfunny.core.data.YteCoreLogger;
 import top.xfunny.core.simulation.YteSimulator;
 
 import javax.annotation.Nullable;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -32,7 +32,7 @@ public class YteMain implements Utilities {
 
         simulators = new ObjectImmutableList<>(tempSimulators);
 
-        if (threadedSimulation) {//暂时无法触发
+        if (threadedSimulation && !simulators.isEmpty()) {
             scheduledExecutorService = Executors.newScheduledThreadPool(simulators.size());
             simulators.forEach(simulator ->
                     scheduledExecutorService.scheduleAtFixedRate(
@@ -44,8 +44,10 @@ public class YteMain implements Utilities {
         YteCoreLogger.info("YTE server started with dimensions {}", Arrays.toString(dimensions));
     }
 
-    public void manualTick() {//目前用这个触发周期保存
-        simulators.forEach(YteSimulator::tick);
+    public void manualTick() {
+        if (scheduledExecutorService == null) {
+            simulators.forEach(YteSimulator::tick);
+        }
     }
 
     public void sendMessageC2S(@Nullable Integer worldIndex, QueueObject queueObject) {
@@ -71,15 +73,16 @@ public class YteMain implements Utilities {
         YteCoreLogger.info("YTE stopped");
     }
 
-
-    // 清理指定维度的孤儿yte电梯配置
-    public void reconcile(String dimension, ObjectSet<org.mtr.core.data.Lift> activeLifts) {
+    // 按维度投递孤儿清理快照，由对应 YteSimulator 在自身 tick 线程内串行执行
+    public void reconcile(String dimension, Set<Long> activeIds) {
+        if (dimension == null || activeIds == null) {
+            return;
+        }
         for (final YteSimulator simulator : simulators) {
-            if (simulator.getDimension().equals(dimension)) {
-                simulator.reconcile(activeLifts);
+            if (dimension.equals(simulator.getDimension())) {
+                simulator.scheduleReconcile(activeIds);
                 return;
             }
         }
     }
-
 }

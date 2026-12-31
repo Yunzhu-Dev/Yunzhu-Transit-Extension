@@ -16,6 +16,7 @@ import org.mtr.mapping.mapper.MinecraftServerHelper;
 import org.mtr.mapping.registry.Registry;
 import org.mtr.mod.config.Config;
 import top.xfunny.core.YteMain;
+import top.xfunny.mod.config.YteLiftConfigStore;
 import top.xfunny.mod.lift.LiftDoorControlState;
 import top.xfunny.mod.packet.*;
 
@@ -95,6 +96,7 @@ public final class Init implements Utilities {
         REGISTRY.eventRegistry.registerServerStarted(minecraftServer -> {
             Init.minecraftServer = minecraftServer;
             WORLD_ID_LIST.clear();
+            YteLiftConfigStore.clearServer();
             MinecraftServerHelper.iterateWorlds(minecraftServer, serverWorld ->
                     WORLD_ID_LIST.add(getWorldId(new World(serverWorld.data))));
             lastSavedMillis = System.currentTimeMillis();
@@ -106,11 +108,9 @@ public final class Init implements Utilities {
 
 
         REGISTRY.eventRegistry.registerStartServerTick(() -> {
-            // 固定时间周期保存yte数据
+            // 固定时间周期保存yte数据；manualTick 内部会检查是否启用了后台线程池，避免server运行中手动修改配置后出现额外问题
             if (yteMain != null) {
-                if (!Config.getServer().getUseThreadedSimulation()) {
-                    yteMain.manualTick();
-                }
+                yteMain.manualTick();
 
                 final long currentMillis = System.currentTimeMillis();
                 if (currentMillis - lastSavedMillis > AUTOSAVE_INTERVAL) {
@@ -129,10 +129,13 @@ public final class Init implements Utilities {
 
         REGISTRY.eventRegistry.registerServerStopping(minecraftServer -> {
             Init.minecraftServer = null;
-            // 关服时进行数据保存
+            // 关服时进行数据保存并清理服务端内存状态
             if (yteMain != null) {
                 yteMain.stop();
+                yteMain = null;
             }
+            WORLD_ID_LIST.clear();
+            YteLiftConfigStore.clearServer();
         });
 
         LOGGER.info("Yunzhu Transit Extension initialized successfully in {} ms.", System.currentTimeMillis() - startTime);

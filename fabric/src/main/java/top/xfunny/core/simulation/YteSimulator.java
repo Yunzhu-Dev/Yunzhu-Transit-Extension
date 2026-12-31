@@ -1,7 +1,5 @@
 package top.xfunny.core.simulation;
 
-import org.mtr.core.data.Lift;
-import org.mtr.core.serializer.MessagePackReader;
 import org.mtr.core.servlet.MessageQueue;
 import org.mtr.core.servlet.QueueObject;
 import org.mtr.core.simulation.FileLoader;
@@ -9,23 +7,24 @@ import org.mtr.core.tool.Utilities;
 import org.mtr.libraries.it.unimi.dsi.fastutil.ints.IntIntImmutablePair;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectLongImmutablePair;
-import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectSet;
 import top.xfunny.core.data.YteCoreLogger;
 import top.xfunny.core.data.YteData;
 import top.xfunny.core.data.YteLiftConfig;
 import top.xfunny.core.servlet.YteOperationProcessor;
+import top.xfunny.mod.config.YteLiftConfigStore;
 
 import java.nio.file.Path;
 import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class YteSimulator extends YteData implements Utilities {
 
-    private boolean autoSave = false;
+    private volatile boolean autoSave = false;
     private final String dimension;
     private final FileLoader<YteLiftConfig> fileLoaderLiftConfigs;
     private final MessageQueue<Runnable> queuedRuns = new MessageQueue<>();
     private final MessageQueue<QueueObject> messageQueueC2S = new MessageQueue<>();
+    private final AtomicReference<Set<Long>> pendingReconcileIds = new AtomicReference<>();
 
     private static final String KEY_LIFT_CONFIGS = "lift_configs";
 
@@ -49,6 +48,10 @@ public class YteSimulator extends YteData implements Utilities {
 
     public void tick() {
         try {
+            final Set<Long> activeIds = pendingReconcileIds.getAndSet(null);
+            if (activeIds != null) {
+                reconcile(activeIds);
+            }
             if (autoSave) {
                 save(true);
                 autoSave = false;
@@ -67,6 +70,10 @@ public class YteSimulator extends YteData implements Utilities {
     }
 
     public void stop() {
+        final Set<Long> activeIds = pendingReconcileIds.getAndSet(null);
+        if (activeIds != null) {
+            reconcile(activeIds);
+        }
         save(false);
     }
 
@@ -79,14 +86,16 @@ public class YteSimulator extends YteData implements Utilities {
     }
 
     /**
+     * 跨线程投递最新活跃 Lift ID 快照，合并高频更新并在 tick 线程串行清理
+     */
+    public void scheduleReconcile(Set<Long> activeIds) {
+        pendingReconcileIds.set(activeIds);
+    }
+
+    /**
      * 清理孤儿配置：对比活跃的 MTR Lift ID 集合，移除不存在的配置
      */
-    public void reconcile(ObjectSet<Lift> activeLifts) {
-        final Set<Long> activeIds = activeLifts.stream()
-                .filter(Lift::isValid)
-                .map(Lift::getId)
-                .collect(Collectors.toSet());
-
+    private void reconcile(Set<Long> activeIds) {
         final ObjectArrayList<YteLiftConfig> orphans = new ObjectArrayList<>();
         liftConfigs.forEach(config -> {
             if (!activeIds.contains(config.getId())) {
@@ -95,7 +104,10 @@ public class YteSimulator extends YteData implements Utilities {
         });
 
         if (!orphans.isEmpty()) {
-            orphans.forEach(liftConfigs::remove);
+            orphans.forEach(config -> {
+                liftConfigs.remove(config);
+                YteLiftConfigStore.removeServer(config.getId());
+            });
             sync();
             save();
             YteCoreLogger.debug("YteSimulator cleaned {} orphan lift configs for {}",

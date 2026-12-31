@@ -1,11 +1,12 @@
 package top.xfunny.mod.client;
 
 
+import org.mtr.mapping.holder.ClientWorld;
 import org.mtr.mapping.holder.CompoundTag;
 import org.mtr.mapping.holder.Identifier;
+import org.mtr.mapping.holder.MinecraftClient;
 import org.mtr.mapping.holder.RenderLayer;
 import org.mtr.mapping.registry.RegistryClient;
-import org.mtr.mod.client.MinecraftClientData;
 import top.xfunny.mod.BlockEntityTypes;
 import top.xfunny.mod.Blocks;
 import top.xfunny.mod.Init;
@@ -29,22 +30,13 @@ import top.xfunny.mod.packet.YtePacketRequestData;
 public final class InitClient {
     private static final ClientConfig config = new ClientConfig();
     public static RegistryClient REGISTRY_CLIENT = new RegistryClient(Init.REGISTRY);
+    private static ClientWorld lastClientWorld = null;
     private static long lastMillis = 0;
     private static long gameMillis = 0;
 
     public static void init() {
         // 重置 YTE 客户端数据
-        YteMinecraftClientData.reset();
-        YteLiftConfigStore.clear();
-        LiftArrivalLanternState.clear();
-        LiftDisplayState.clear();
-        LiftDisplayDirectionState.clear();
-        MitsubishiNexWayLanternPolicy.INSTANCE.clear();
-        HitachiGHLLanternPolicy.GHL668.clear();
-        HitachiGHLLanternPolicy.GHL673.clear();
-        HitachiGHLLanternPolicy.GHL820.clear();
-        MitsubishiMPVFLanternPolicy.INSTANCE.clear();
-        LiftDoorControlState.clearClientState();
+        resetClientState();
 
         initializeConfig();
 
@@ -420,18 +412,8 @@ public final class InitClient {
 
 
         REGISTRY_CLIENT.eventRegistryClient.registerClientJoin(() -> {
-            MinecraftClientData.reset();
-            YteMinecraftClientData.reset();
-            YteLiftConfigStore.clear();
-            LiftArrivalLanternState.clear();
-            LiftDisplayState.clear();
-            LiftDisplayDirectionState.clear();
-            MitsubishiNexWayLanternPolicy.INSTANCE.clear();
-            HitachiGHLLanternPolicy.GHL668.clear();
-            HitachiGHLLanternPolicy.GHL673.clear();
-            HitachiGHLLanternPolicy.GHL820.clear();
-            MitsubishiMPVFLanternPolicy.INSTANCE.clear();
-            LiftDoorControlState.clearClientState();
+            lastClientWorld = null;
+            resetClientState();
             lastMillis = System.currentTimeMillis();
             gameMillis = 0;
 
@@ -440,8 +422,30 @@ public final class InitClient {
 
             SoundPlaybackManager.clearCache();
 
-            // 请求电梯速度配置
+            // 请求当前维度电梯配置
             REGISTRY_CLIENT.sendPacketToServer(new YtePacketRequestData());
+        });
+
+        REGISTRY_CLIENT.eventRegistryClient.registerClientDisconnect(() -> {
+            lastClientWorld = null;
+            resetClientState();
+            SoundPlaybackManager.clearCache();
+        });
+
+        REGISTRY_CLIENT.eventRegistryClient.registerStartClientTick(() -> {
+            final ClientWorld clientWorld = MinecraftClient.getInstance().getWorldMapped();
+            if (clientWorld == null) {
+                lastClientWorld = null;
+                return;
+            }
+            if (lastClientWorld == null) {
+                lastClientWorld = clientWorld;
+            } else if (!lastClientWorld.equals(clientWorld)) {
+                lastClientWorld = clientWorld;
+                resetClientState();
+                SoundPlaybackManager.clearCache();
+                REGISTRY_CLIENT.sendPacketToServer(new YtePacketRequestData());
+            }
         });
 
         // TODO: 发布前请注释此行代码。
@@ -449,6 +453,20 @@ public final class InitClient {
         REGISTRY_CLIENT.init();
     }
 
+
+    private static void resetClientState() {
+        YteMinecraftClientData.reset();
+        YteLiftConfigStore.clearClient();
+        LiftArrivalLanternState.clear();
+        LiftDisplayState.clear();
+        LiftDisplayDirectionState.clear();
+        MitsubishiNexWayLanternPolicy.INSTANCE.clear();
+        HitachiGHLLanternPolicy.GHL668.clear();
+        HitachiGHLLanternPolicy.GHL673.clear();
+        HitachiGHLLanternPolicy.GHL820.clear();
+        MitsubishiMPVFLanternPolicy.INSTANCE.clear();
+        LiftDoorControlState.clearClientState();
+    }
 
     private static RegistryClient.ModelPredicateProvider checkItemPredicateTag() {
         return (itemStack, clientWorld, livingEntity) -> {
