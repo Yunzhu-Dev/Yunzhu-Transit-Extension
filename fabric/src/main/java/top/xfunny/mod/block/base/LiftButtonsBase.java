@@ -81,99 +81,110 @@ public abstract class LiftButtonsBase extends BlockExtension implements Directio
     @Nonnull
     @Override
     public ActionResult onUse2(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-        final ActionResult result = IBlock.checkHoldingBrush(world, player, () -> {
-            final boolean unlocked = !IBlock.getStatePropertySafe(state, UNLOCKED);
-            world.setBlockState(pos, state.with(new Property<>(UNLOCKED.data), unlocked));
-            player.sendMessage(Text.cast(TextHelper.translatable(unlocked ? "hint.yte.unlocked" : "hint.yte.locked")), true);
-        });
+        final Property<Boolean> unlockedProperty = new Property<>(UNLOCKED.data);
+        if (state.contains(unlockedProperty)) {
+            final ActionResult result = IBlock.checkHoldingBrush(world, player, () -> {
+                final boolean unlocked = !IBlock.getStatePropertySafe(state, UNLOCKED);
+                world.setBlockState(pos, state.with(unlockedProperty, unlocked));
+                player.sendMessage(Text.cast(TextHelper.translatable(unlocked ? "hint.yte.unlocked" : "hint.yte.locked")), true);
+            });
+            if (result == ActionResult.SUCCESS) {
+                return ActionResult.SUCCESS;
+            }
+        }
 
-        if (result == ActionResult.SUCCESS) {
-            return ActionResult.SUCCESS;
-        } else {
-            if (player.isHolding(Items.YTE_LIFT_BUTTONS_LINK_CONNECTOR.get()) || player.isHolding(Items.YTE_LIFT_BUTTONS_LINK_REMOVER.get()) || player.isHolding(Items.YTE_GROUP_LIFT_BUTTONS_LINK_CONNECTOR.get()) || player.isHolding(Items.YTE_GROUP_LIFT_BUTTONS_LINK_REMOVER.get())) {
-                return ActionResult.PASS;
-            } else {
-                final boolean unlocked = IBlock.getStatePropertySafe(state, UNLOCKED);
-                final double hitY = MathHelper.fractionalPart(hit.getPos().getYMapped());
-                final BlockEntity blockEntity = world.getBlockEntity(pos);
-                final BlockEntityBase data = (BlockEntityBase) blockEntity.data;
-                final DefaultButtonsKeyMapping keyMapping = data.getKeyMapping();
-                final String focusButton = keyMapping.mapping(TransformPositionX.transform(MathHelper.fractionalPart(hit.getPos().getXMapped()), MathHelper.fractionalPart(hit.getPos().getZMapped()), IBlock.getStatePropertySafe(state, FACING)), hitY);
+        if (player.isHolding(Items.YTE_LIFT_BUTTONS_LINK_CONNECTOR.get())
+                || player.isHolding(Items.YTE_LIFT_BUTTONS_LINK_REMOVER.get())
+                || player.isHolding(Items.YTE_GROUP_LIFT_BUTTONS_LINK_CONNECTOR.get())
+                || player.isHolding(Items.YTE_GROUP_LIFT_BUTTONS_LINK_REMOVER.get())) {
+            return ActionResult.PASS;
+        }
 
+        if (!allowPress) {
+            return ActionResult.PASS;
+        }
 
-                if (unlocked) {
-                    if (world.isClient() && !focusButton.equals("null")) {
-                        final boolean[] availableHallLift = {false};
-                        data.trackPositions.forEach(trackPosition -> MinecraftClientData.getInstance().lifts.forEach(lift -> {
-                            if (lift.getFloorIndex(Init.blockPosToPosition(trackPosition)) >= 0
-                                    && YteLiftConfigStore.getServiceMode(lift.getId()).acceptsHallCalls()) {
-                                availableHallLift[0] = true;
-                            }
-                        }));
-                        if (!availableHallLift[0]) {
-                            return ActionResult.FAIL;
-                        }
+        final boolean unlocked = !state.contains(unlockedProperty) || IBlock.getStatePropertySafe(state, UNLOCKED);
+        final double hitY = MathHelper.fractionalPart(hit.getPos().getYMapped());
+        final BlockEntity blockEntity = world.getBlockEntity(pos);
+        if (blockEntity == null || !(blockEntity.data instanceof BlockEntityBase)) {
+            return ActionResult.PASS;
+        }
+        final BlockEntityBase data = (BlockEntityBase) blockEntity.data;
+        final DefaultButtonsKeyMapping keyMapping = data.getKeyMapping();
+        final String focusButton = keyMapping.mapping(TransformPositionX.transform(MathHelper.fractionalPart(hit.getPos().getXMapped()), MathHelper.fractionalPart(hit.getPos().getZMapped()), IBlock.getStatePropertySafe(state, FACING)), hitY);
 
-                        ObjectOpenHashSet<BlockPos> connectedLanternPositions = data.getLiftButtonPositions();
-                        LiftButtonDescriptor descriptor = new LiftButtonDescriptor(false, false);
-                        data.trackPositions.forEach(trackPosition -> LiftButtonsBase.hasButtonsClient(trackPosition, descriptor, (floor, lift) -> {
-                        }));
-
-                        connectedLanternPositions.forEach(lanternPos -> {
-                            BlockEntity lanternBlockEntity = world.getBlockEntity(lanternPos);
-                            if (lanternBlockEntity != null && lanternBlockEntity.data instanceof BlockEntityBase) {
-                                BlockEntityBase lanternData = (BlockEntityBase) lanternBlockEntity.data;
-                                if (descriptor.hasDownButton() && descriptor.hasUpButton()) {
-                                    if (focusButton.equals("down")) {
-                                        lanternData.setPressedButtonDirection(LiftDirection.DOWN);
-                                    } else if (focusButton.equals("up")) {
-                                        lanternData.setPressedButtonDirection(LiftDirection.UP);
-                                    }
-                                } else {
-                                    lanternData.setPressedButtonDirection(descriptor.hasDownButton() ? LiftDirection.DOWN : LiftDirection.UP);
-                                }
-                            }
-                        });
-
-                        if (descriptor.hasDownButton() && descriptor.hasUpButton()) {
-                            data.liftDirection = focusButton.equals("up") ? LiftDirection.UP : focusButton.equals("down") ? LiftDirection.DOWN : NONE;
-                        } else {
-                            data.liftDirection = descriptor.hasDownButton() ? LiftDirection.DOWN : LiftDirection.UP;
-                        }
-
-                        // A same-floor hall call can be accepted and removed by the server
-                        // before the client ever observes a lift instruction. Latch the
-                        // direction directly from the button so the car and hall displays
-                        // still show the requested direction for the complete door cycle.
-                        final Set<Long> sameFloorCandidateLiftIds = new HashSet<>();
-                        data.trackPositions.forEach(trackPosition -> MinecraftClientData.getInstance().lifts.forEach(lift -> {
-                            final int calledFloor = lift.getFloorIndex(Init.blockPosToPosition(trackPosition));
-                            final int displayedFloor = lift.getFloorIndex(lift.getCurrentFloor().getPosition());
-                            final MixinLiftSchema liftSchema = (MixinLiftSchema) lift;
-                            final boolean doorCycleActive = liftSchema.getStoppingCoolDown() > 1 || lift.getDoorValue() != 0;
-                            if (calledFloor >= 0 && calledFloor == displayedFloor && liftSchema.getSpeed() == 0) {
-                                final LiftDisplayDirectionState directionState = LiftDisplayDirectionState.get(lift.getId());
-                                if (doorCycleActive) {
-                                    directionState.deferSameFloorCallDirection(data.liftDirection);
-                                } else {
-                                    sameFloorCandidateLiftIds.add(lift.getId());
-                                }
-                            }
-                        }));
-                        LiftDisplayDirectionState.registerPendingSameFloorCall(
-                                sameFloorCandidateLiftIds, data.liftDirection);
-
-                        final PressLift pressLift = new PressLift();
-                        data.trackPositions.forEach(trackPosition -> pressLift.add(Init.blockPosToPosition(trackPosition), data.liftDirection));
-
-                        InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketPressLiftButton(pressLift));
-                        return ActionResult.SUCCESS;
+        if (unlocked) {
+            if (world.isClient() && !focusButton.equals("null")) {
+                final boolean[] availableHallLift = {false};
+                data.trackPositions.forEach(trackPosition -> MinecraftClientData.getInstance().lifts.forEach(lift -> {
+                    if (lift.getFloorIndex(Init.blockPosToPosition(trackPosition)) >= 0
+                            && YteLiftConfigStore.getServiceMode(lift.getId()).acceptsHallCalls()) {
+                        availableHallLift[0] = true;
                     }
-                    return ActionResult.SUCCESS;
-                } else {
+                }));
+                if (!availableHallLift[0]) {
                     return ActionResult.FAIL;
                 }
+
+                ObjectOpenHashSet<BlockPos> connectedLanternPositions = data.getLiftButtonPositions();
+                LiftButtonDescriptor descriptor = new LiftButtonDescriptor(false, false);
+                data.trackPositions.forEach(trackPosition -> LiftButtonsBase.hasButtonsClient(trackPosition, descriptor, (floor, lift) -> {
+                }));
+
+                connectedLanternPositions.forEach(lanternPos -> {
+                    BlockEntity lanternBlockEntity = world.getBlockEntity(lanternPos);
+                    if (lanternBlockEntity != null && lanternBlockEntity.data instanceof BlockEntityBase) {
+                        BlockEntityBase lanternData = (BlockEntityBase) lanternBlockEntity.data;
+                        if (descriptor.hasDownButton() && descriptor.hasUpButton()) {
+                            if (focusButton.equals("down")) {
+                                lanternData.setPressedButtonDirection(LiftDirection.DOWN);
+                            } else if (focusButton.equals("up")) {
+                                lanternData.setPressedButtonDirection(LiftDirection.UP);
+                            }
+                        } else {
+                            lanternData.setPressedButtonDirection(descriptor.hasDownButton() ? LiftDirection.DOWN : LiftDirection.UP);
+                        }
+                    }
+                });
+
+                if (descriptor.hasDownButton() && descriptor.hasUpButton()) {
+                    data.liftDirection = focusButton.equals("up") ? LiftDirection.UP : focusButton.equals("down") ? LiftDirection.DOWN : NONE;
+                } else {
+                    data.liftDirection = descriptor.hasDownButton() ? LiftDirection.DOWN : LiftDirection.UP;
+                }
+
+                // A same-floor hall call can be accepted and removed by the server
+                // before the client ever observes a lift instruction. Latch the
+                // direction directly from the button so the car and hall displays
+                // still show the requested direction for the complete door cycle.
+                final Set<Long> sameFloorCandidateLiftIds = new HashSet<>();
+                data.trackPositions.forEach(trackPosition -> MinecraftClientData.getInstance().lifts.forEach(lift -> {
+                    final int calledFloor = lift.getFloorIndex(Init.blockPosToPosition(trackPosition));
+                    final int displayedFloor = lift.getFloorIndex(lift.getCurrentFloor().getPosition());
+                    final MixinLiftSchema liftSchema = (MixinLiftSchema) lift;
+                    final boolean doorCycleActive = liftSchema.getStoppingCoolDown() > 1 || lift.getDoorValue() != 0;
+                    if (calledFloor >= 0 && calledFloor == displayedFloor && liftSchema.getSpeed() == 0) {
+                        final LiftDisplayDirectionState directionState = LiftDisplayDirectionState.get(lift.getId());
+                        if (doorCycleActive) {
+                            directionState.deferSameFloorCallDirection(data.liftDirection);
+                        } else {
+                            sameFloorCandidateLiftIds.add(lift.getId());
+                        }
+                    }
+                }));
+                LiftDisplayDirectionState.registerPendingSameFloorCall(
+                        sameFloorCandidateLiftIds, data.liftDirection);
+
+                final PressLift pressLift = new PressLift();
+                data.trackPositions.forEach(trackPosition -> pressLift.add(Init.blockPosToPosition(trackPosition), data.liftDirection));
+
+                InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketPressLiftButton(pressLift));
+                return ActionResult.SUCCESS;
             }
+            return ActionResult.SUCCESS;
+        } else {
+            return ActionResult.FAIL;
         }
     }
 
@@ -330,7 +341,10 @@ public abstract class LiftButtonsBase extends BlockExtension implements Directio
 
         public void registerFloor(BlockPos selfPos, World world, BlockPos pos, boolean isAdd) {
             this.selfPos = selfPos;
-            final boolean single = IBlock.getStatePropertySafe(world.getBlockState(selfPos), SINGLE);
+            final BlockState selfState = world.getBlockState(selfPos);
+            final Property<Boolean> singleProperty = new Property<>(SINGLE.data);
+            final boolean hasSingle = selfState.contains(singleProperty);
+            final boolean single = hasSingle && IBlock.getStatePropertySafe(selfState, SINGLE);
             if (IBlock.getStatePropertySafe(world, getPos2(), SIDE) == EnumSide.RIGHT) {
                 final BlockEntity blockEntity = world.getBlockEntity(getPos2().offset(IBlock.getStatePropertySafe(world, getPos2(), FACING).rotateYCounterclockwise()));
                 if (blockEntity != null && blockEntity.data instanceof BlockEntityBase) {
@@ -339,15 +353,13 @@ public abstract class LiftButtonsBase extends BlockExtension implements Directio
             } else {
                 if (isAdd) {
                     trackPositions.add(pos);
-                    if (trackPositions.size() != 1 && single) {
-                        final boolean single1 = !IBlock.getStatePropertySafe(world.getBlockState(selfPos), SINGLE);
-                        world.setBlockState(selfPos, world.getBlockState(selfPos).with(new Property<>(SINGLE.data), single1));
+                    if (hasSingle && trackPositions.size() != 1 && single) {
+                        world.setBlockState(selfPos, selfState.with(singleProperty, false));
                     }
                 } else {
                     trackPositions.remove(pos);
-                    if (trackPositions.size() == 1 && !single) {
-                        final boolean single1 = !IBlock.getStatePropertySafe(world.getBlockState(selfPos), SINGLE);
-                        world.setBlockState(selfPos, world.getBlockState(selfPos).with(new Property<>(SINGLE.data), single1));
+                    if (hasSingle && trackPositions.size() == 1 && !single) {
+                        world.setBlockState(selfPos, selfState.with(singleProperty, true));
                     }
                 }
             }
