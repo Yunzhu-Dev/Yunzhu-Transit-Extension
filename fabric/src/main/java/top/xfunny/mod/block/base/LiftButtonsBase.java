@@ -305,12 +305,22 @@ public abstract class LiftButtonsBase extends BlockExtension implements Directio
         public boolean lastDownActive = false;
         /** 每个轨道楼层、每部电梯最后观察到的触发序号，用于保证到站音只播放一次。 */
         private final java.util.Map<BlockPos, java.util.Map<Long, Long>> lanternTriggerSequences = new java.util.HashMap<>();
+        /** 旧式屏幕渲染器按 liftId 隔离的到站音边沿锁存，避免多梯关联时互相重置导致每帧狂发音效包。 */
+        private final Set<Long> activeLegacySoundLiftIds = new HashSet<>();
         private LiftDirection pressedButtonDirection;
         private long pressedButtonAtMillis;
         private DefaultButtonsKeyMapping keyMapping = new DefaultButtonsKeyMapping();
 
         public BlockEntityBase(BlockEntityType<?> type, BlockPos blockPos, BlockState blockState) {
             super(type, blockPos, blockState);
+        }
+
+        public boolean tryTriggerLegacyLanternSound(long liftId) {
+            return activeLegacySoundLiftIds.add(liftId);
+        }
+
+        public void resetLegacyLanternSound(long liftId) {
+            activeLegacySoundLiftIds.remove(liftId);
         }
 
         @Override

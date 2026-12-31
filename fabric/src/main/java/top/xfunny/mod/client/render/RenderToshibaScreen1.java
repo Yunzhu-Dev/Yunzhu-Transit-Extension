@@ -195,8 +195,7 @@ public class RenderToshibaScreen1<T extends LiftButtonsBase.BlockEntityBase> ext
                 final ObjectArraySet<LiftDirection> instructionDirections = lift.hasInstruction(floorIndex);
 
                 if (lift.getDoorValue() == 0) {
-                    blockEntity.lastUpActive = false;
-                    blockEntity.lastDownActive = false;
+                    blockEntity.resetLegacyLanternSound(lift.getId());
                 }
 
                 if (instructionDirections.isEmpty() && pressedButtonDirection != null && lift.getDoorValue() != 0 && floorNumber.equals(currentFloorNumber)) {
@@ -206,10 +205,8 @@ public class RenderToshibaScreen1<T extends LiftButtonsBase.BlockEntityBase> ext
                                 downLanternLeft.activate();
                                 downLanternRight.activate();
                             }
-                            if (!blockEntity.lastDownActive) {
+                            if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                 InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "toshiba_lantern_1_down"));
-                                blockEntity.lastDownActive = true;
-                                blockEntity.lastUpActive = true;
                             }
                             break;
                         case UP:
@@ -217,10 +214,8 @@ public class RenderToshibaScreen1<T extends LiftButtonsBase.BlockEntityBase> ext
                                 upLanternLeft.activate();
                                 upLanternRight.activate();
                             }
-                            if (!blockEntity.lastDownActive) {
+                            if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                 InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "toshiba_lantern_1_up"));
-                                blockEntity.lastDownActive = true;
-                                blockEntity.lastUpActive = true;
                             }
                             break;
                     }
@@ -236,10 +231,8 @@ public class RenderToshibaScreen1<T extends LiftButtonsBase.BlockEntityBase> ext
                                             downLanternLeft.activate();
                                             downLanternRight.activate();
                                         }
-                                        if (!blockEntity.lastDownActive) {
+                                        if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                             InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "toshiba_lantern_1_down"));
-                                            blockEntity.lastDownActive = true;
-                                            blockEntity.lastUpActive = true;
                                         }
                                         break;
                                     case UP:
@@ -247,10 +240,8 @@ public class RenderToshibaScreen1<T extends LiftButtonsBase.BlockEntityBase> ext
                                             upLanternLeft.activate();
                                             upLanternRight.activate();
                                         }
-                                        if (!blockEntity.lastDownActive) {
+                                        if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                             InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "toshiba_lantern_1_up"));
-                                            blockEntity.lastDownActive = true;
-                                            blockEntity.lastUpActive = true;
                                         }
                                         break;
                                 }
@@ -260,19 +251,15 @@ public class RenderToshibaScreen1<T extends LiftButtonsBase.BlockEntityBase> ext
                                 case DOWN:
                                     downLanternLeft.activate();
                                     downLanternRight.activate();
-                                    if (!blockEntity.lastDownActive) {
+                                    if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                         InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "toshiba_lantern_1_down"));
-                                        blockEntity.lastDownActive = true;
-                                        blockEntity.lastUpActive = true;
                                     }
                                     break;
                                 case UP:
                                     upLanternLeft.activate();
                                     upLanternRight.activate();
-                                    if (!blockEntity.lastDownActive) {
+                                    if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                         InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "toshiba_lantern_1_up"));
-                                        blockEntity.lastDownActive = true;
-                                        blockEntity.lastUpActive = true;
                                     }
                                     break;
                             }

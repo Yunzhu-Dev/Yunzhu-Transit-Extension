@@ -136,6 +136,7 @@ public final class Init implements Utilities {
             }
             WORLD_ID_LIST.clear();
             YteLiftConfigStore.clearServer();
+            PacketLanternSoundInstruction.clearServerCooldowns();
         });
 
         LOGGER.info("Yunzhu Transit Extension initialized successfully in {} ms.", System.currentTimeMillis() - startTime);

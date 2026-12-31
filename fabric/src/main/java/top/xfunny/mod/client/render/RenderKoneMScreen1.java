@@ -138,8 +138,7 @@ public class RenderKoneMScreen1<T extends LiftButtonsBase.BlockEntityBase> exten
                 final ObjectArraySet<LiftDirection> instructionDirections = lift.hasInstruction(floorIndex);
 
                 if (lift.getDoorValue() == 0) {
-                    blockEntity.lastUpActive = false;
-                    blockEntity.lastDownActive = false;
+                    blockEntity.resetLegacyLanternSound(lift.getId());
                 }
 
                 if (instructionDirections.isEmpty() && pressedButtonDirection != null && lift.getDoorValue() != 0 && floorNumber.equals(currentFloorNumber)) {
@@ -147,19 +146,15 @@ public class RenderKoneMScreen1<T extends LiftButtonsBase.BlockEntityBase> exten
                         case DOWN:
                             downLantern.activate();
                             downLantern1.activate();
-                            if (!blockEntity.lastDownActive) {
+                            if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                 InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "kone_m_lantern_1_down"));
-                                blockEntity.lastDownActive = true;
-                                blockEntity.lastUpActive = true;
                             }
                             break;
                         case UP:
                             upLantern.activate();
                             upLantern1.activate();
-                            if (!blockEntity.lastDownActive) {
+                            if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                 InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "kone_m_lantern_1_up"));
-                                blockEntity.lastDownActive = true;
-                                blockEntity.lastUpActive = true;
                             }
                             break;
                     }
@@ -173,19 +168,15 @@ public class RenderKoneMScreen1<T extends LiftButtonsBase.BlockEntityBase> exten
                                     case DOWN:
                                         downLantern.activate();
                                         downLantern1.activate();
-                                        if (!blockEntity.lastDownActive) {
+                                        if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                             InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "kone_m_lantern_1_down"));
-                                            blockEntity.lastDownActive = true;
-                                            blockEntity.lastUpActive = true;
                                         }
                                         break;
                                     case UP:
                                         upLantern.activate();
                                         upLantern1.activate();
-                                        if (!blockEntity.lastDownActive) {
+                                        if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                             InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "kone_m_lantern_1_up"));
-                                            blockEntity.lastDownActive = true;
-                                            blockEntity.lastUpActive = true;
                                         }
                                         break;
                                 }
@@ -195,19 +186,15 @@ public class RenderKoneMScreen1<T extends LiftButtonsBase.BlockEntityBase> exten
                                 case DOWN:
                                     downLantern.activate();
                                     downLantern1.activate();
-                                    if (!blockEntity.lastDownActive) {
+                                    if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                         InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "kone_m_lantern_1_down"));
-                                        blockEntity.lastDownActive = true;
-                                        blockEntity.lastUpActive = true;
                                     }
                                     break;
                                 case UP:
                                     upLantern.activate();
                                     upLantern1.activate();
-                                    if (!blockEntity.lastDownActive) {
+                                    if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                         InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "kone_m_lantern_1_up"));
-                                        blockEntity.lastDownActive = true;
-                                        blockEntity.lastUpActive = true;
                                     }
                                     break;
                             }

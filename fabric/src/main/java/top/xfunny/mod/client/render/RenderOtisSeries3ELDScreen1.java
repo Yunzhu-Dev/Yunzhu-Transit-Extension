@@ -118,8 +118,7 @@ public class RenderOtisSeries3ELDScreen1<T extends LiftButtonsBase.BlockEntityBa
                 final ObjectArraySet<LiftDirection> instructionDirections = lift.hasInstruction(floorIndex);
 
                 if (lift.getDoorValue() == 0) {
-                    blockEntity.lastUpActive = false;
-                    blockEntity.lastDownActive = false;
+                    blockEntity.resetLegacyLanternSound(lift.getId());
                 }
 
                 if (instructionDirections.isEmpty() && pressedButtonDirection != null && lift.getDoorValue() != 0 && floorNumber.equals(currentFloorNumber)) {
@@ -127,19 +126,15 @@ public class RenderOtisSeries3ELDScreen1<T extends LiftButtonsBase.BlockEntityBa
                         case DOWN:
                             parentLayout.addChild(downLantern);
                             downLantern.activate();
-                            if (!blockEntity.lastDownActive) {
+                            if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                 InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "otis_series_3_lantern_down"));
-                                blockEntity.lastDownActive = true;
-                                blockEntity.lastUpActive = true;
                             }
                             break;
                         case UP:
                             parentLayout.addChild(upLantern);
                             upLantern.activate();
-                            if (!blockEntity.lastDownActive) {
+                            if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                 InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "otis_series_3_lantern_up"));
-                                blockEntity.lastDownActive = true;
-                                blockEntity.lastUpActive = true;
                             }
                             break;
                     }
@@ -153,19 +148,15 @@ public class RenderOtisSeries3ELDScreen1<T extends LiftButtonsBase.BlockEntityBa
                                     case DOWN:
                                         parentLayout.addChild(downLantern);
                                         downLantern.activate();
-                                        if (!blockEntity.lastDownActive) {
+                                        if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                             InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "otis_series_3_lantern_down"));
-                                            blockEntity.lastDownActive = true;
-                                            blockEntity.lastUpActive = true;
                                         }
                                         break;
                                     case UP:
                                         parentLayout.addChild(upLantern);
                                         upLantern.activate();
-                                        if (!blockEntity.lastDownActive) {
+                                        if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                             InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "otis_series_3_lantern_up"));
-                                            blockEntity.lastDownActive = true;
-                                            blockEntity.lastUpActive = true;
                                         }
                                         break;
                                 }
@@ -175,19 +166,15 @@ public class RenderOtisSeries3ELDScreen1<T extends LiftButtonsBase.BlockEntityBa
                                 case DOWN:
                                     parentLayout.addChild(downLantern);
                                     downLantern.activate();
-                                    if (!blockEntity.lastDownActive) {
+                                    if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                         InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "otis_series_3_lantern_down"));
-                                        blockEntity.lastDownActive = true;
-                                        blockEntity.lastUpActive = true;
                                     }
                                     break;
                                 case UP:
                                     parentLayout.addChild(upLantern);
                                     upLantern.activate();
-                                    if (!blockEntity.lastDownActive) {
+                                    if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                         InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "otis_series_3_lantern_up"));
-                                        blockEntity.lastDownActive = true;
-                                        blockEntity.lastUpActive = true;
                                     }
                                     break;
                             }

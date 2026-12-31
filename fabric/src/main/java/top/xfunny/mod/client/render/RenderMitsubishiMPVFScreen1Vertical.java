@@ -133,8 +133,7 @@ public class RenderMitsubishiMPVFScreen1Vertical<T extends LiftButtonsBase.Block
                 final ObjectArraySet<LiftDirection> instructionDirections = lift.hasInstruction(floorIndex);
 
                 if (lift.getDoorValue() == 0) {
-                    blockEntity.lastUpActive = false;
-                    blockEntity.lastDownActive = false;
+                    blockEntity.resetLegacyLanternSound(lift.getId());
                 }
 
 
@@ -142,18 +141,14 @@ public class RenderMitsubishiMPVFScreen1Vertical<T extends LiftButtonsBase.Block
                     switch (pressedButtonDirection) {
                         case DOWN:
                             downLantern.activate();
-                            if (!blockEntity.lastDownActive) {
+                            if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                 InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "mitsubishi_mp_lantern_1"));
-                                blockEntity.lastDownActive = true;
-                                blockEntity.lastUpActive = true;
                             }
                             break;
                         case UP:
                             upLantern.activate();
-                            if (!blockEntity.lastDownActive) {
+                            if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                 InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "mitsubishi_mp_lantern_1"));
-                                blockEntity.lastDownActive = true;
-                                blockEntity.lastUpActive = true;
                             }
                             break;
                     }
@@ -166,18 +161,14 @@ public class RenderMitsubishiMPVFScreen1Vertical<T extends LiftButtonsBase.Block
                                 switch (pressedButtonDirection) {
                                     case DOWN:
                                         downLantern.activate();
-                                        if (!blockEntity.lastDownActive) {
+                                        if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                             InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "mitsubishi_mp_lantern_1"));
-                                            blockEntity.lastDownActive = true;
-                                            blockEntity.lastUpActive = true;
                                         }
                                         break;
                                     case UP:
                                         upLantern.activate();
-                                        if (!blockEntity.lastDownActive) {
+                                        if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                             InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "mitsubishi_mp_lantern_1"));
-                                            blockEntity.lastDownActive = true;
-                                            blockEntity.lastUpActive = true;
                                         }
                                         break;
                                 }
@@ -186,18 +177,14 @@ public class RenderMitsubishiMPVFScreen1Vertical<T extends LiftButtonsBase.Block
                             switch (liftDirection) {
                                 case DOWN:
                                     downLantern.activate();
-                                    if (!blockEntity.lastDownActive) {
+                                    if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                         InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "mitsubishi_mp_lantern_1"));
-                                        blockEntity.lastDownActive = true;
-                                        blockEntity.lastUpActive = true;
                                     }
                                     break;
                                 case UP:
                                     upLantern.activate();
-                                    if (!blockEntity.lastDownActive) {
+                                    if (blockEntity.tryTriggerLegacyLanternSound(lift.getId())) {
                                         InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketLanternSoundInstruction(blockPos, "mitsubishi_mp_lantern_1"));
-                                        blockEntity.lastDownActive = true;
-                                        blockEntity.lastUpActive = true;
                                     }
                                     break;
                             }
